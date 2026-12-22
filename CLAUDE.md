@@ -4,11 +4,12 @@
 Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web application that calculates safe passage times under bridges based on tide data and boat height.
 
 ## Current Version
-**v11.0 beta** - Displayed in the page footer (search `versionTag` in index.html)
+**v11.1 beta** - Displayed in the page footer (search `versionTag` in index.html)
 
 ### Version History
 | Version | Changes |
 |---------|---------|
+| v11.1 | Boat height + safety margin = clearance needed, shown at the top; key and time check use the same total; fading means past only; 20px page edge that respects camera cut-outs |
 | v11.0 | Week-calendar redesign: every opening listed, span switch, chart time check, Now strip, LINZ table, beta notice |
 | v10.9 | Caution key only when a caution window is listed; closed windows on today's row fade |
 | v10.8 | Day rows: chevron, "+1" for the next morning, dots on caution only |
@@ -27,7 +28,7 @@ Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web appl
 
 **Important**: When making significant changes, update the version in the footer:
 ```html
-<span class="version" id="versionTag">v11.0 beta</span>
+<span class="version" id="versionTag">v11.1 beta</span>
 ```
 The floating `validation-badge` is gone; the version now sits in the footer next
 to the OBC and map links.
@@ -182,13 +183,13 @@ The page answers one question: when does my boat fit? The owner's rules:
 - **The chosen span is always visible**, and named beside results.
 - Core information only. Before adding a figure, ask what it helps to decide.
 
-Reading order: boat height and span, `#nowLine`, the week, the day, the LINZ table,
+Reading order: boat height + margin = what you need, span, `#nowLine`, the week, the day, the LINZ table,
 the caveats, the beta notice.
 
 - `renderNow` - the strip about this minute. It sits above the dates because it is
   not about the week shown.
-- `renderWeek` - seven day columns on a 24-hour clock. `.veil` dims the hours outside
-  `sunTimes`. Every opening prints its times: inside the block when they fit, just
+- `renderWeek` - seven day columns on a 24-hour clock. `.shade` is the
+  band behind the hours outside `sunTimes`; openings are faded only when past. Every opening prints its times: inside the block when they fit, just
   outside when they do not. Check 360px and a short opening after touching `label`.
 - `renderPlan` - the picked day: its openings, then the curve, then the time check.
 - `drawCurve` - clearance, not tide, so above the line means the boat fits. The line
