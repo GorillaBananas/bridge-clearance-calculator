@@ -4,11 +4,12 @@
 Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web application that calculates safe passage times under bridges based on tide data and boat height.
 
 ## Current Version
-**v11.1 beta** - Displayed in the page footer (search `versionTag` in index.html)
+**v11.2 beta** - Displayed in the page footer (search `versionTag` in index.html)
 
 ### Version History
 | Version | Changes |
 |---------|---------|
+| v11.2 | Chart inset to the page edge line, so times near midnight can be reached |
 | v11.1 | Boat height + safety margin = clearance needed, shown at the top; key and time check use the same total; fading means past only; 20px page edge that respects camera cut-outs |
 | v11.0 | Week-calendar redesign: every opening listed, span switch, chart time check, Now strip, LINZ table, beta notice |
 | v10.9 | Caution key only when a caution window is listed; closed windows on today's row fade |
@@ -28,7 +29,7 @@ Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web appl
 
 **Important**: When making significant changes, update the version in the footer:
 ```html
-<span class="version" id="versionTag">v11.1 beta</span>
+<span class="version" id="versionTag">v11.2 beta</span>
 ```
 The floating `validation-badge` is gone; the version now sits in the footer next
 to the OBC and map links.
@@ -206,7 +207,8 @@ midnight stay whole. `ui.near` is the same run around today, for the Now strip.
 ### Touch on the chart (v11)
 `touch-action: pan-y` leaves vertical movement to the page. Nothing changes until a
 finger is clearly going sideways, so a swipe that becomes a scroll does not move the
-time. The SVG has `pointer-events: none` for a reason: see issue 17.
+time. The chart keeps to the page gutters, with 12px of touch area beyond them: full
+width put midnight on the screen edge, under the phone's back-swipe. The SVG has `pointer-events: none` for a reason: see issue 17.
 
 ### Multi-Bridge Support (Prepared, not published)
 - `BridgeConfig` object supports multiple bridges

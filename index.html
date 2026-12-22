@@ -139,8 +139,11 @@
         .opens b { font-size: 25px; line-height: 1.2; font-weight: 450; letter-spacing: -.035em; white-space: nowrap; } .opens b small { font-size: 15px; letter-spacing: 0; color: var(--deck-soft); font-weight: 400; }
         .opens .du { font-size: 16px; white-space: nowrap; } .opens .de { grid-column: 1 / -1; font-size: 14px; line-height: 1.4; color: var(--deck-soft); } .opens .tight { color: var(--amber); } .opens .gone { opacity: .55; }
         @media (max-width: 339px) { .opens b { font-size: 20px; } }
-        .curve { position: relative; height: 190px; margin-top: 14px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-        .curve > svg, .curve .pin { pointer-events: none; } .curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .curve { position: relative; height: 190px; margin: 14px var(--gr) 0 var(--gl); touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        /* Midnight sits on the page edge line, clear of the phone's back-swipe; the
+           touch area runs 12px past it so the first and last times are easy to hit. */
+        .curve::before { content: ""; position: absolute; inset: 0 -12px; }
+        .curve > svg, .curve .pin { pointer-events: none; } .curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; }
         .curve text { font: 450 13px Geist, -apple-system, sans-serif; fill: var(--deck-soft); }
         .curve .halo { paint-order: stroke; stroke: var(--deck); stroke-width: 4px; stroke-linejoin: round; } .curve .need { fill: var(--deck-ink); }
         .pin { position: absolute; top: 0; bottom: 24px; width: 2px; margin-left: -1px; background: var(--deck-ink); outline: 0 !important; }
@@ -192,7 +195,7 @@
             .cal { --h: clamp(360px, calc(100vh - 420px), 640px); padding: 16px 0 0 48px; } .day { padding: 0 4px; } .shade, .nowmark { left: -4px; right: -4px; } .lab { font-size: 14px; }
             .day:hover .hd b { background: var(--fill); } .day[aria-pressed=true]:hover .hd b { background: var(--ink); } .day:hover:not([aria-pressed=true]) .col::after { content: ""; position: absolute; inset: -3px -2px; border: 2px solid var(--hair); border-radius: 10px; }
             .hours { display: block; position: absolute; left: 0; width: 44px; bottom: 0; height: var(--h); font-size: 13px; color: var(--soft); } .hours span { position: absolute; transform: translateY(-50%); }
-            .key { padding: 14px 0 0 48px; } .plan { border-radius: 24px; padding: 22px 0 20px; } .plan .in { padding: 0 24px; } .curve { height: 220px; }
+            .key { padding: 14px 0 0 48px; } .plan { border-radius: 24px; padding: 22px 0 20px; } .plan .in { padding: 0 24px; } .curve { height: 220px; margin: 14px 24px 0; }
             .page { grid-template-rows: auto auto auto 1fr auto; } main { grid-row: 2 / span 3; grid-column: 1; } .planwrap { grid-row: 2; grid-column: 2; margin-bottom: 8px; }
             .more { display: contents; } .more details { grid-column: 2; margin: 0 24px; } #linz { grid-row: 3; } #caveats { grid-row: 4; border: 0; align-self: start; } .more footer { grid-column: 1 / -1; grid-row: 5; } .note { margin-top: 28px; }
             dialog { margin: auto; border-radius: 24px; padding: 28px; } .error { margin: 12px 0; } .ask { margin: 20px 0; }
@@ -246,7 +249,7 @@
             <h3>Tide data</h3><p>Predictions for Auckland come from <a href="https://www.linz.govt.nz/sea/tides/tide-predictions" target="_blank" rel="noopener">Land Information New Zealand</a>. Times are New Zealand time, including daylight saving. <span id="sourceText"></span></p>
             <button type="button" class="txt" id="refreshBtn">Refresh tide data</button></details>
         <footer><div class="note" id="beta"><b>* Beta tool. Use at your own risk.</b> Do not rely on it for a passage. Times come from predicted tides, not measured water. Weather can raise the level. Check the <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC gap table</a> and the water itself before you go under.</div>
-            <div class="foot"><a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a><span class="version" id="versionTag">v11.1 beta</span></div></footer>
+            <div class="foot"><a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a><span class="version" id="versionTag">v11.2 beta</span></div></footer>
     </div>
 </div>
 
@@ -1783,13 +1786,13 @@
                 '<path d="' + path + '" fill="none" stroke="var(--deck-ink)" stroke-width="2.25" stroke-linejoin="round"/>';
             // The need label goes where the curve is lowest, clear of the pins.
             const taken = ui.check === null ? [] : [x(checkOn(ui.date))];
-            const highs = day.points.filter(p => p.kind === 'high').map(p => Math.max(74, Math.min(W - 74, x(p.time))));
+            const highs = day.points.filter(p => p.kind === 'high').map(p => Math.max(56, Math.min(W - 56, x(p.time))));
             const room = a => Math.min(...taken.map(t => Math.abs(t - a)));
             const clash = a => { for (let q = a - 56; q <= a + 56; q += 8) { const v = y(gapAt(smooth(t0 + Math.max(0, Math.min(1, q / W)) * len))); if (v > ny - 26 && v < ny + 2) return true; } return false; };
-            const spots = highs.concat([W / 2, W / 4, W * 3 / 4, 74, W - 74]);
-            const free = spots.find(a => room(a) > 62 && !clash(a)) || spots.find(a => room(a) > 56) || highs[0] || 74;
+            const spots = highs.concat([W / 2, W / 4, W * 3 / 4, 56, W - 56]);
+            const free = spots.find(a => room(a) > 62 && !clash(a)) || spots.find(a => room(a) > 56) || highs[0] || 56;
             let text = '<text class="halo need" text-anchor="middle" x="' + free + '" y="' + (ny - 8) + '">You need ' + need.toFixed(2) + ' m</text>';
-            for (const h of [0, 6, 12, 18, 24]) text += '<text x="' + (h === 0 ? 20 : h === 24 ? W - 20 : x(new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate(), h))) + '" y="' + (H - 5) + '" text-anchor="' + (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') + '">' + pad2(h) + ':00</text>';
+            for (const h of [0, 6, 12, 18, 24]) text += '<text x="' + (h === 0 ? 1 : h === 24 ? W - 1 : x(new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate(), h))) + '" y="' + (H - 5) + '" text-anchor="' + (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') + '">' + pad2(h) + ':00</text>';
             host.firstElementChild.innerHTML = svg + text;
             const pin = $('pin'), t = ui.check === null ? null : checkOn(ui.date), o = t && outcome(t);
             pin.classList.toggle('hidden', !o);
