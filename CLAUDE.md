@@ -4,11 +4,12 @@
 Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web application that calculates safe passage times under bridges based on tide data and boat height.
 
 ## Current Version
-**v10.9** - Displayed in the page footer (search `versionTag` in index.html)
+**v11.0 beta** - Displayed in the page footer (search `versionTag` in index.html)
 
 ### Version History
 | Version | Changes |
 |---------|---------|
+| v11.0 | Week-calendar redesign: every opening listed, span switch, chart time check, Now strip, LINZ table, beta notice |
 | v10.9 | Caution key only when a caution window is listed; closed windows on today's row fade |
 | v10.8 | Day rows: chevron, "+1" for the next morning, dots on caution only |
 | v10.7 | Hairlines between days in the mobile list; weekday no longer wraps |
@@ -26,25 +27,26 @@ Bridge Clearance Calculator for Auckland's Tamaki Drive - a single-page web appl
 
 **Important**: When making significant changes, update the version in the footer:
 ```html
-<span class="version" id="versionTag">v10.9</span>
+<span class="version" id="versionTag">v11.0 beta</span>
 ```
 The floating `validation-badge` is gone; the version now sits in the footer next
 to the OBC and map links.
 
-**Note on line numbers**: `index.html` is ~3300 lines and shifts with every change.
+**Note on line numbers**: `index.html` is ~2000 lines and shifts with every change.
 Locate code by searching for the function or identifier, not by line number.
 
 ## Key Architecture
 - Single HTML file (`index.html`) containing all HTML, CSS, and JavaScript
-- No build system or external dependencies. **No webfonts either**: the design in
-  `design/` specifies Archivo, but the page uses the system stack so it has no
-  external assets at all and works on a bad connection. Do not add a CDN font.
+- No build system or external dependencies. One typeface, Geist, ships in
+  `fonts/` (SIL Open Font License) and is served same-origin with a system
+  fallback, so the page still needs no other host and works on a bad connection.
+  Do not add a CDN font.
 - Two layers in one script: the **tide engine** (BridgeConfig, TideDataService,
   the parser, the DST offset, the Rule of Twelfths, the window and forecast
   functions) and the **UI layer** below it. The tests extract engine functions by
   name, so keep them as named top-level functions.
-- Colours are the design's `oklch()` values, each preceded by a hex fallback and
-  upgraded inside `@supports (color: oklch(...))`. Add both when adding a token.
+- Colours are CSS custom properties, set three times: light, dark by system
+  preference, and dark by `data-theme`. Change all three together.
 - **Normal website** (not a PWA) - no manifest, no service worker, and there never
   has been one. Do not add one: it hides the address bar and navigation buttons.
 - Tide data ships in `tides/` and is served same-origin; LINZ via CORS proxy is a
@@ -171,114 +173,39 @@ trailing window to chain from and stopped (issue 13). `endsAtDayEnd` and
 `startsAtDayStart` are extracted by `node_extract_tests.js` alongside it, so they
 must stay named top-level functions.
 
-### A date outside the visible list (v10.1)
-The day list only ever covers the next 7 or 14 days. A date picked outside it -
-next month, or in the past - has no row to expand, so `renderPickedDay()` renders
-the same detail an expanded row would (windows, curve, the published tide times)
-into `#pickedDay`, directly under the verdict. It shows only when
-`selectedDayLoaded()` returns a day that `findDay()` does not, so an in-range date
-still expands in the list as before.
+### The interface (v11)
+The page answers one question: when does my boat fit? The owner's rules:
 
-Such a date is loaded with a day either side of it (`computeDayForecast(date - 1,
-3, ...)`, stitched), for the same reasons the visible range is: the day after so a
-window running past midnight is whole, the day before so one still open that
-morning is known. `contextDays(date)` returns whichever loaded run a date belongs
-to, and `windowContaining()` now falls back to `lapCovering()` so a moment
-in the small hours reports the window it is actually inside rather than none.
+- **Report outcomes. Never suggest a trip or a time.**
+- **Every opening counts the same, light or dark.** Most days have two. Over a year
+  of tides, a panel that favoured daylight left an opening off 76% of days.
+- **The chosen span is always visible**, and named beside results.
+- Core information only. Before adding a figure, ask what it helps to decide.
 
-`selectedDayLoaded()` returns null when the day in hand is for a different date -
-what is left after a fetch for the selected date fails, e.g. a year LINZ has not
-published and no proxy will serve. Before it, `renderResult` interpolated the day
-in hand against the selected moment and printed a confident tide figure for a date
-it had no data for.
+Reading order: boat height and span, `#nowLine`, the week, the day, the LINZ table,
+the caveats, the beta notice.
 
-### A day inside a passage (v10.5)
-A short boat fits at every tide for days on end, so a passage can run for a week.
-A window is carried on the day it opens, so the days it covers hold none of their
-own. `lapCovering(date)` finds the window covering a day, walking back past the
-empty days to the one the passage opened on; `windowsToShow(day)` returns it ahead
-of the day's own windows, and every render site - rows, expanded detail, the tide
-curve, the week grid, `windowContaining`, `nextWindowAfter` - goes through one of
-those two rather than reading `day.windows` directly. Reading `day.windows` in a
-render site is the bug: it is only what *opens* that day.
+- `renderNow` - the strip about this minute. It sits above the dates because it is
+  not about the week shown.
+- `renderWeek` - seven day columns on a 24-hour clock. `.veil` dims the hours outside
+  `sunTimes`. Every opening prints its times: inside the block when they fit, just
+  outside when they do not. Check 360px and a short opening after touching `label`.
+- `renderPlan` - the picked day: its openings, then the curve, then the time check.
+- `drawCurve` - clearance, not tide, so above the line means the boat fits. The line
+  is a smooth curve through the published points; every figure comes from the engine.
+- `renderCheck` / `setCheck` - the result at a time the skipper chose.
 
-`isLapOn(win, date)` marks a window that opened earlier. Such a window is drawn as
-a continuation, never as something opening today: "Open all day · closes ..." when
-it covers the day end to end, otherwise "&rarr; 05:40 · open since 18:50 Wed". Times
-are read against the row they sit on, and `spansPastAWeek()` dates them when a
-window runs more than six days - "00:00 Thu - 18:00 Thu" is a week apart and reads
-as a single day.
+**Everything named on screen comes from `samplesOf()` and `runs()`**, not from a
+window's `safeStart`/`safeEnd` (see issue 16). At margins of 0.5m and over the two
+agree exactly; the engine's windows remain what the tests pin.
 
-### Reading order around the verdict (v10.2)
-Three sections answer for the selected date, in this order:
+`load()` always fetches a day either side of the week, so openings that cross
+midnight stay whole. `ui.near` is the same run around today, for the Now strip.
 
-1. `#resultWrap` - the verdict itself, and nothing else
-2. `#pickedDay` - that day's windows, curve and tide times, when the date is
-   outside the visible list (empty and hidden otherwise)
-3. `#resultTail` - `renderLimitsLine` and, on a danger verdict,
-   `renderNextPassage`
-
-The tail is separate from the verdict for one reason: it used to be rendered as
-part of it, which put two panels between the red verdict and the detail that
-explains it. With nothing picked the tail still lands directly under the verdict,
-so the in-range layout is unchanged. On the wide layout `.result-tail` is
-`display: contents` - the rail states the limits there, so the section must not
-reserve a gap for a line that is hidden.
-
-`renderNextPassage` returns nothing when the window it would name falls on the
-picked day already detailed above it; the same window with its clearances is
-three lines further down. It still renders when the next passage is on another
-day, which is the one thing the picked-day card cannot say.
-
-### Separating the days (v10.7)
-The mobile list's rows have no background, so a day with two or three windows
-ran into the next. `.day-block + .day-block::before` draws a hairline between
-days. It is dropped beside the today card and an open day (`.day-block.today`,
-`.day-block.open`), whose own edge already marks the boundary.
-
-`.day-name` is 52px with `nowrap` and the row gap 8px: the old 48px wrapped
-"Mon 16" and "Wed 18" onto two lines. Keep the sum at 60px - widening the
-column without taking it from the gap pushes every "safe ..." note onto a second
-line on a 360px phone.
-
-### Day rows (v10.8)
-Every change here was made against the same constraint: on a 360px phone each
-window and its note must stay on one line. Check that width after touching
-`renderWindowLine` or the `.day` padding.
-
-- **Chevron** (`.chev`) says a row opens. It is absolutely placed in the row's
-  right padding (`padding-right: 22px`), so it costs the times nothing. The
-  12px that paid for it came from `.days` margin, 10px to 4px a side, which also
-  lines the day names up with the heading.
-- **"+1"** marks a time on the next morning (`.next-day`, with `.sr-only` text
-  for screen readers). The weekday it replaces wrapped most evening windows.
-  Only a delta of exactly one day gets it; further times keep their weekday, as
-  do windows dated by `spansPastAWeek`. The expanded day and the wide week grid
-  are unchanged.
-- **Dots mark caution only.** Most windows are safe, so a green dot on each
-  drowned the amber ones. The dot gutter is rendered only when some visible
-  window is caution (`marked` in `renderDays`), so the common case gets the width
-  back while a mixed list stays aligned. The list never shows a time the boat
-  does not fit, so its legend no longer keys danger. "caution throughout" is now
-  "caution only", and a safe core of one sample reads "safe only at 19:50".
-- **The caution key follows the dots** (v10.9). It shows only when the list holds
-  a caution window - the same `marked` that decides the gutter. A key for a mark
-  the page is not showing explained nothing.
-- **Closed windows fade** (v10.9). A window whose last passable moment is past
-  gets `.win.past` (opacity 0.4) and "Closed:" for screen readers, so today's row
-  leads with what is still ahead. Only today's row can hold one.
-
-### Where the date range is stated (v10.3)
-`#mainTitle` is the static text "Passage windows" and no longer carries a range.
-It heads the whole main column - which, on a picked date, includes a day months
-outside that range - so a range there was read as covering the picked date too.
-
-`renderDaysHeading()` puts the range on `#daysHeading`, the heading of the list it
-actually describes: "Next 7 days · 4 – 10 Sep", crossing months as
-"30 Sep – 6 Oct". One heading serves both layouts. `.days-head` used to be hidden
-on wide, which left the week grid with no heading and no boundary above it; it now
-shows on both, with a 2px rule and a real heading weight rather than the uppercase
-micro-label it was.
+### Touch on the chart (v11)
+`touch-action: pan-y` leaves vertical movement to the page. Nothing changes until a
+finger is clearly going sideways, so a swipe that becomes a scroll does not move the
+time. The SVG has `pointer-events: none` for a reason: see issue 17.
 
 ### Multi-Bridge Support (Prepared, not published)
 - `BridgeConfig` object supports multiple bridges
@@ -286,6 +213,9 @@ micro-label it was.
 - UI not yet implemented - ready for future expansion
 
 ## Known Issues & Solutions
+
+Issues up to 15 describe v10 and earlier. Those about v10's panels name render
+functions that v11 removed; the lessons still hold.
 
 ### 1. Tide data stopped loading (fixed in v9.3)
 
@@ -526,6 +456,25 @@ would under-state the water and show passage under a bridge that was too low.
 
 **Solution**: iterate every pair the row carries rather than the first four.
 
+### 16. "Safe" was claimed across a stretch that was only caution (fixed in v11.0)
+
+**Problem**: `safeEnd` is the *last* safe sample in a window, not the end of the
+first safe stretch. With a margin under 0.5m, a weak high tide can drop the middle
+of a window into caution while the boat still fits. The page printed
+"safe 09:00-19:00" straight across it. Safety-relevant: it overstated clearance.
+
+**Solution**: the UI reads runs of equal samples (`runs`), so a clear stretch ends
+where it ends. The engine is unchanged. Margins of 0.5m or more were never affected,
+as they have no caution band.
+
+### 17. A drag on the chart lost the finger (found and fixed while building v11.0)
+
+**Problem**: the curve is redrawn on every move. A touch that began on an SVG shape
+lost its target when that shape was replaced, so the drag stopped at the chart edge.
+
+**Solution**: `pointer-events: none` on the SVG and pin, so the touch belongs to
+`#curve`, plus `setPointerCapture`. Do not put handlers on the drawn shapes.
+
 ## Remaining known issues
 
 **Times in the repeated hour of a fall-back day are ambiguous.** When the clocks go
@@ -559,32 +508,27 @@ Search by identifier - line numbers move.
 | Payload validation | `countTideRows`, `isValidTideCsv` |
 | Cache management | `getCachedData`, `setCachedData` |
 | Year range | `get availableYears` |
-| Error panel & retry | `showErrorPanel` |
-| Main load path | `async function loadTideData` |
+| Error panel & retry | `#errorPanel`, set in `load` |
 | CSV parsing (LINZ format) | `function parseLinzCsv`, `isLinzDataRow` |
 | NZ timezone / DST | `getNZTimezoneOffset` |
 | Interpolation | `ruleOfTwelfthsHeight`, `interpolateTideHeight` |
 | 10-minute series | `generateHourlyTideData`, `buildInterpolationPoints` |
-| Passage windows | `calculateSafeWindows`, `SAFE_SPARE_M` |
+| Passage windows | `calculateSafeWindows`, `SAFE_CUSHION_M` |
 | Midnight-crossing windows | `stitchWindowsAcrossMidnight` |
 | Multi-day forecast | `computeDayForecast`, `yearCsvCache`, `getDayPoints` |
 | High/low labelling | `classifyTidePoints` |
 | UI state | `const ui = {` |
-| Recalculate after a fetch | `recompute` |
-| Recalculate without a fetch | `recalcFromLoaded` |
-| Header figure | `renderHeader` |
-| Verdict panel (incl. shortfall) | `renderResult`, `renderShortfallTail` |
-| Qualifiers under the verdict | `renderResultTail`, `renderLimitsLine`, `renderNextPassage` |
-| "Now" vs the selected moment | `momentIsNow`, `renderRailLimits` |
-| Date outside the visible list | `renderPickedDay`, `selectedDayLoaded` |
-| Which loaded run a date is in | `contextDays`, `findDay` |
-| A day covered by an earlier passage | `lapCovering`, `windowsToShow`, `isLapOn` |
-| Day rows | `renderDays`, `renderWindowLine` |
-| Expanded day | `renderDayDetail`, `renderDayCurve` |
-| Published tide points table | `tide-row`, `classifyTidePoints` |
-| Day list heading and range | `renderDaysHeading`, `.days-head`, `.days-title` |
-| Wide layout only | `renderWide`, `renderWeek`, `renderRailLimits`, `renderDayCard` |
-| Caveats section | `id="caveats"` |
+| Load a week | `async function load` |
+| Samples and runs behind every time shown | `samplesOf`, `runs`, `clip` |
+| Openings for a day | `openingsOn` |
+| Result at one time | `outcome` |
+| Now strip | `renderNow`, `#nowLine` |
+| Week calendar | `renderWeek` |
+| Day panel, curve, time check | `renderPlan`, `drawCurve`, `renderCheck` |
+| Chart touch handling | `curve.onpointerdown` |
+| LINZ table | `#linz`, `#linzRows` |
+| Sunrise and sunset | `sunTimes` |
+| Caveats and beta notice | `id="caveats"`, `id="beta"` |
 | Analytics | `data-goatcounter` |
 
 ## Data Sources
@@ -693,75 +637,22 @@ BridgeConfig.getCurrentBridge()
 BridgeConfig.getAvailableBridges()
 ```
 
-## UI Elements
+## Caveats and the beta notice
 
-### Provenance row (`id="provenance"`)
-- Says where the data came from - bundled, this device's saved copy, or fetched -
-  and the last date predictions run to, computed from `availableYears`
-- Carries the **Refresh** button, which is the force-refresh path. The v9.3 force
-  refresh checkbox and cache status indicator are gone; this row replaced both
-- Turns amber when a refresh failed and the saved copy is being shown
-
-### Error Panel (`id="errorPanel"`)
-- Shows when a fetch fails outright
-- "Try again" retries; "Use cached data" appears only when a cache exists
-
-### Setup card (`class="setup"`)
-- Date and time are native pickers behind the readouts; steppers for margin and
-  boat height, 0.05m, repeating on a long press
-- Margin presets include 0, which is valid and shows the bare gap
-
-### Picked-date panel (`id="pickedDay"`)
-- Appears **directly** under the result when the selected date falls outside the
-  7/14-day list; carries that day's windows, curve and LINZ tide times
-- Nothing may be placed between it and the verdict - see "Reading order around the
-  verdict"
-- Hidden the moment the date is back inside the list, where the row expands instead
-
-### The verdict's date (`.result-figure.when`, `.result-when`)
-- The date is the identity of the answer, not a caption on it: with a date picked,
-  the first check a reader makes is that the verdict is for the day they asked for
-- On the wide layout the strip shows time over date, both bold - the date was
-  14px regular beside a 38px figure and was read past (v10.4). The narrow layout
-  states both in one bold line and needs nothing extra
-
-### Verdict qualifiers (`id="resultTail"`)
-- The limits sentence, and the next-passage panel on a danger verdict
-- Deliberately untinted: it states the safe and the danger threshold at once
-- On the wide layout the rail carries the limits, so only next passage shows here
-
-### Caveats (`id="caveats"`)
-- The Rule of Twelfths explanation, the OBC cross-check, what the figures do and
-  do not include, and the weather warning
-- Reached from the asterisk on the BETA tag and the `i` button in the header.
-  **Do not remove or weaken this**: it is the page's only statement of what the
-  numbers are worth
+`#caveats` explains the Rule of Twelfths, what the figures leave out, and what
+"clear" and "tight" mean. `#beta` is the always-visible notice the **Beta\*** tag
+links to. **Do not remove or weaken either**: they are the page's only statement of
+what the numbers are worth.
 
 ## Future Enhancements
 
 ### To add a new bridge:
 1. Add an entry to the `BridgeConfig.bridges` object
-2. Add a bridge selector to the setup card
-3. Have `setSpan()` and `buildSpanButtons()` read the selected bridge - they
+2. Add a bridge selector to the header
+3. Have `setSpan()` and `renderSettings()` read the selected bridge - they
    already read spans from `BridgeConfig.getCurrentBridge()`, so span names and
    clearances need no code change
 
 ## The design source
 
-`design/` holds the Claude Design bundle this version was built from:
-`Bridge Clearance Redesign.dc.html` (the artboards), `README.md` (the written
-spec) and `uploads/logo.png`, copied to `logo.png` at the repo root for the page
-to use. The `.dc.html` is a **visual reference**, not production code.
-
-Where the build departs from that spec, and why:
-
-| Spec | Built | Why |
-|------|-------|-----|
-| Reminders, "Alert me before it ends" | Cut | Needs a service worker (issue 7) |
-| "Add to calendar" | Cut | Went with the reminders it belonged to |
-| Archivo / Archivo Narrow from Google Fonts | System stack | The page otherwise has no external assets |
-| Light BETA tag, no interpolation caveat | Full caveats section, linked from the tag | It is a safety tool; the v9.3 warnings were restored rather than dropped |
-| Derived limits in the desktop rail only | Rail on desktop, under the result on mobile | Same sentence, rendered by `renderRailLimits` and `renderLimitsLine` |
-| "Over 1 hour only" toggle | Cut | Removed at the owner's request: it hid windows rather than ranking them, and a short window is exactly the one a skipper needs to see |
-| Safe = 0.5m spare on top of the margin | Safe = max(margin, 0.5m) of clearance | The two stacked, so a considered margin was double-counted; see "What safe means" |
-| Day panel led with the tide curve | Windows first, curve below | Opening a day should expand on the summary row just tapped, not lead with a chart |
+`design/` is the bundle v10 was built from, kept for history. v11 does not follow it.
