@@ -45,20 +45,24 @@
         @font-face { font-family: Geist; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
         :root {
             --bg: #fff; --ink: #0c2229; --soft: #566a71; --hair: #e3e9ea; --fill: #f1f5f5; --night: #e9efef;
-            --open: #0b7d60; --on-open: #fff; --tight: #eeb04b; --on-tight: #3a2500; --dim: .42; --link: #0b6a55; --bad: #c03a24; --now-safe: #dcf1e8; --now-tight: #fdf0d2; --now-shut: #fae8e4;
+            --open: #0b7d60; --on-open: #fff; --tight: #eeb04b; --on-tight: #3a2500; --link: #0b6a55; --bad: #c03a24; --now-safe: #dcf1e8; --now-tight: #fdf0d2; --now-shut: #fae8e4;
             --deck: #0c2229; --deck2: #17343d; --deck-ink: #f3f8f8; --deck-soft: #a5bbc1; --deck-hair: #28474f; --glow: #46d3a8; --amber: #f5bd5a; --coral: #ff9780;
             color-scheme: light;
         }
         @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
             --bg: #07151a; --ink: #edf4f4; --soft: #9bb0b6; --hair: #1c333b; --fill: #11272e; --night: #0c1f26;
-            --open: #2fb48c; --on-open: #04231a; --dim: .66; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
+            --open: #2fb48c; --on-open: #04231a; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
             color-scheme: dark;
         } }
         :root[data-theme=dark] {
             --bg: #07151a; --ink: #edf4f4; --soft: #9bb0b6; --hair: #1c333b; --fill: #11272e; --night: #0c1f26;
-            --open: #2fb48c; --on-open: #04231a; --dim: .66; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
+            --open: #2fb48c; --on-open: #04231a; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
             color-scheme: dark;
         }
+        /* Page edge: 20px, or clear of the camera cut-out when a phone is on its side. */
+        :root { --edge: 20px; --gl: max(var(--edge), calc(env(safe-area-inset-left, 0px) + 12px)); --gr: max(var(--edge), calc(env(safe-area-inset-right, 0px) + 12px)); }
+        @media (max-width: 359px) { :root { --edge: 16px; } }
+        @media (min-width: 900px) { :root { --edge: 32px; } }
         * { box-sizing: border-box; min-width: 0; }
         html { -webkit-text-size-adjust: 100%; }
         body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; font: 400 16px/1.5 Geist, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
@@ -70,19 +74,22 @@
         .hidden { display: none !important; }
         .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-        .top { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; }
+        .top { padding: calc(14px + env(safe-area-inset-top, 0px)) var(--gr) 0 var(--gl); }
         .brand { display: flex; align-items: center; gap: 14px; }
         .brand img { height: 52px; width: auto; filter: brightness(0); }
         .brand h1 { font-size: clamp(23px, 6.7vw, 27px); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; }
         .brand p { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 15px; line-height: 1.3; color: var(--soft); }
         .beta { position: relative; padding: 1px 8px 0; border-radius: 7px; background: var(--tight); color: var(--on-tight); font-size: 13px; line-height: 20px; font-weight: 600; text-decoration: none; } .beta::after { content: ""; position: absolute; inset: -12px; }
         @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .brand img { filter: none; } } :root[data-theme=dark] .brand img { filter: none; }
-        .setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-top: 16px; }
+        .setup { display: grid; gap: 12px; margin-top: 16px; }
         .setup .lbl { font-size: 14px; font-weight: 400; color: var(--soft); padding-left: 2px; margin-bottom: 4px; }
-        .boat { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 16px; border-radius: 14px; background: var(--fill); font-weight: 550; white-space: nowrap; }
-        .boat svg { width: 16px; height: 16px; opacity: .6; }
+        /* The sum behind every result below: the two parts are buttons, the total is not. */
+        .sum { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: end; gap: 0 6px; }
+        .sum i { font-style: normal; font-size: 18px; line-height: 52px; color: var(--soft); }
+        .sum button, .sum div { display: block; text-align: left; } .sum span { display: block; margin-bottom: 4px; padding-left: 2px; font-size: 14px; line-height: 1.5; color: var(--soft); white-space: nowrap; }
+        .sum b { display: grid; place-items: center; height: 52px; border-radius: 14px; background: var(--fill); font-size: 17px; font-weight: 600; white-space: nowrap; } .sum div b { background: none; box-shadow: inset 0 0 0 2px var(--ink); }
 
-        .weekbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 0 16px; }
+        .weekbar { display: flex; align-items: center; justify-content: space-between; padding: 14px calc(var(--gr) - 12px) 0 var(--gl); }
         .range { position: relative; border-radius: 8px; } .range:focus-within { outline: 2px solid var(--open); outline-offset: 4px; }
         .range h2 { white-space: nowrap; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.03em; display: flex; align-items: center; gap: 6px; }
         .range svg { opacity: .5; }
@@ -90,13 +97,14 @@
         .range input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
         .arrows { display: flex; } .arrows button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; } .arrows button:disabled { opacity: .25; cursor: default; }
         /* Now: about this minute, not the week shown, so it sits above the dates. */
-        #nowLine { display: flex; align-items: center; gap: 9px; min-height: 46px; margin: 14px 16px 0; padding: 0 14px; border-radius: 14px; background: var(--fill); white-space: nowrap; }
+        #nowLine { display: flex; align-items: center; gap: 9px; min-height: 46px; margin: 14px var(--gr) 0 var(--gl); padding: 0 14px; border-radius: 14px; background: var(--fill); white-space: nowrap; }
         #nowLine i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--soft); } #nowLine b { font-weight: 600; } #nowLine .g { margin-left: auto; }
         #nowLine.safe { background: var(--now-safe); } #nowLine.safe i { background: var(--open); } #nowLine.caution { background: var(--now-tight); } #nowLine.caution i { background: var(--tight); } #nowLine.danger { background: var(--now-shut); } #nowLine.danger i { background: var(--bad); }
+        @media (max-width: 339px) { .sum span { font-size: 13px; letter-spacing: -.02em; } }
         @media (max-width: 374px) { #nowLine { font-size: 15px; gap: 7px; padding: 0 12px; } }
 
         /* ---- the week ---- */
-        .cal { --h: clamp(270px, 40vh, 330px); position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 12px 10px 0; touch-action: pan-y; }
+        .cal { --h: clamp(270px, 40vh, 330px); position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 12px calc(var(--gr) - 2px) 0 calc(var(--gl) - 2px); touch-action: pan-y; }
         .day { position: relative; display: block; padding: 0 2px; }
         .day .hd { display: grid; justify-items: center; font-size: 13px; line-height: 1.2; color: var(--soft); }
         .day .hd b { display: grid; place-items: center; width: 34px; height: 34px; margin: 3px 0 7px; border-radius: 50%; font-size: 17px; font-weight: 550; color: var(--ink); letter-spacing: -.02em; }
@@ -108,22 +116,21 @@
         .blk { left: 0; right: 0; border-radius: 7px; overflow: hidden; background: var(--tight); }
         .blk.up { border-top-left-radius: 0; border-top-right-radius: 0; } .blk.down { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
         .seg { left: 0; right: 0; background: var(--open); }
-        .veil { position: absolute; left: 0; right: 0; background: var(--night); opacity: var(--dim); pointer-events: none; }
         .lab { left: 0; right: 0; text-align: center; font-size: 13px; line-height: 16px; font-weight: 550; letter-spacing: -.02em; color: var(--on-open); pointer-events: none; }
-        .lab.t { color: var(--on-tight); } .lab.n, .lab.o { color: var(--ink); }
-        /* The time being checked, drawn across all seven days. */
+        .lab.t { color: var(--on-tight); } .lab.o { color: var(--ink); }
+        /* Fading means past, and only that. Night is the band behind, never a fade. */
         .blk.full { background: var(--open); } .blk.past { opacity: .4; } .lab.past { color: var(--ink); opacity: .7; }
         .day[aria-pressed=true] .col::after { content: ""; position: absolute; inset: -3px -2px; border: 2px solid var(--ink); border-radius: 10px; pointer-events: none; }
         .nowmark { left: -2px; right: -2px; height: 2px; margin-top: -1px; background: var(--ink); z-index: 2; } .nowmark::before { content: ""; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
-        .key { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 16px 14px; font-size: 14px; color: var(--soft); }
-        .key span { display: flex; align-items: center; gap: 6px; } .key i { width: 12px; height: 12px; border-radius: 3.5px; background: var(--open); } .key .k2 { background: var(--tight); } .key .k3 { background: var(--night); box-shadow: inset 0 0 0 1px var(--hair); }
-        .ask { margin: 16px; padding: 28px 20px; border-radius: 16px; background: var(--fill); } .ask h2 { font-size: 24px; letter-spacing: -.025em; line-height: 1.2; font-weight: 600; } .ask p { margin: 6px 0 16px; color: var(--soft); }
+        .key { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px var(--gr) 16px var(--gl); font-size: 14px; color: var(--soft); }
+        .key span { display: flex; align-items: center; gap: 6px; } .key i { width: 12px; height: 12px; border-radius: 3.5px; background: var(--open); } .key .k4 { opacity: .4; } .key .k2 { background: var(--tight); } .key .k3 { background: var(--night); box-shadow: inset 0 0 0 1px var(--hair); }
+        .ask { margin: 16px var(--gr) 16px var(--gl); padding: 28px 20px; border-radius: 16px; background: var(--fill); } .ask h2 { font-size: 24px; letter-spacing: -.025em; line-height: 1.2; font-weight: 600; } .ask p { margin: 6px 0 16px; color: var(--soft); }
         .cta { width: 100%; min-height: 50px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 550; }
 
         /* ---- the day being planned: the one dark surface ---- */
         .plan { background: var(--deck); color: var(--deck-ink); border-radius: 24px 24px 0 0; padding: 22px 0 20px; }
         .plan :focus-visible { outline-color: var(--glow); }
-        .plan .in { padding: 0 16px; }
+        .plan .in { padding: 0 var(--gr) 0 var(--gl); }
         .plan h2 { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.028em; }
         #summary { color: var(--deck-soft); margin-top: 2px; }
         #summary strong { font-weight: 550; color: var(--deck-ink); }
@@ -131,6 +138,7 @@
         .opens li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; padding: 11px 0 10px; } .opens li + li { border-top: 1px solid var(--deck-hair); }
         .opens b { font-size: 25px; line-height: 1.2; font-weight: 450; letter-spacing: -.035em; white-space: nowrap; } .opens b small { font-size: 15px; letter-spacing: 0; color: var(--deck-soft); font-weight: 400; }
         .opens .du { font-size: 16px; white-space: nowrap; } .opens .de { grid-column: 1 / -1; font-size: 14px; line-height: 1.4; color: var(--deck-soft); } .opens .tight { color: var(--amber); } .opens .gone { opacity: .55; }
+        @media (max-width: 339px) { .opens b { font-size: 20px; } }
         .curve { position: relative; height: 190px; margin-top: 14px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         .curve > svg, .curve .pin { pointer-events: none; } .curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
         .curve text { font: 450 13px Geist, -apple-system, sans-serif; fill: var(--deck-soft); }
@@ -146,7 +154,7 @@
         .steps { display: flex; margin-right: -10px; } .steps button { width: 44px; height: 44px; display: grid; place-items: center; }
         #verdict { grid-column: 1 / -1; color: var(--deck-soft); } #verdict strong { font-weight: 550; color: var(--glow); } #verdict.caution strong { color: var(--amber); } #verdict.danger strong { color: var(--coral); } #verdict strong svg { width: 18px; height: 18px; stroke-width: 2.6; vertical-align: -3px; margin-right: 5px; } .probe.idle { display: block; min-height: 0; }
 
-        .more { padding: 4px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+        .more { padding: 4px var(--gr) calc(28px + env(safe-area-inset-bottom, 0px)) var(--gl); }
         details { border-bottom: 1px solid var(--hair); } summary { padding: 16px 0; font-weight: 550; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; } summary::-webkit-details-marker { display: none; }
         summary svg { transition: transform .2s; opacity: .6; } details[open] summary svg { transform: rotate(180deg); }
         summary .sub { color: var(--soft); font-weight: 400; margin-left: 6px; }
@@ -155,7 +163,7 @@
         details h3 { font-size: 16px; font-weight: 600; margin-top: 14px; } details p { max-width: 65ch; color: var(--soft); margin-top: 2px; } .txt { min-height: 48px; font-weight: 550; color: var(--link); }
         .note { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.45; scroll-margin: 24px; } .note b { font-weight: 600; }
         .foot { display: flex; justify-content: space-between; padding-top: 6px; font-size: 14px; color: var(--soft); } .foot > * { padding: 10px 0; }
-        .error { margin: 12px 16px; padding: 14px 16px; border-radius: 12px; background: var(--fill); } .error b { color: var(--bad); } .error button { min-height: 44px; margin-right: 18px; font-weight: 550; color: var(--link); }
+        .error { margin: 12px var(--gr) 12px var(--gl); padding: 14px 16px; border-radius: 12px; background: var(--fill); } .error b { color: var(--bad); } .error button { min-height: 44px; margin-right: 18px; font-weight: 550; color: var(--link); }
         .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 8px); padding: 10px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: .2s; font-weight: 500; z-index: 5; } .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
         dialog { width: 100%; max-width: 440px; margin: auto auto 0; border: 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--bg); color: var(--ink); border-radius: 24px 24px 0 0; max-height: 94dvh; overflow-y: auto; }
@@ -171,15 +179,16 @@
         .hours { display: none; }
         /* Tablets and phones on their side: one column, held to a readable width. */
         @media (min-width: 600px) and (max-width: 899px) {
-            .page { max-width: 680px; margin: 0 auto; } .plan { border-radius: 24px; margin: 0 16px; } .setup { grid-template-columns: auto minmax(0, 340px); justify-content: start; }
+            .page { max-width: calc(640px + var(--gl) + var(--gr)); margin: 0 auto; } .plan { border-radius: 24px; margin: 0 var(--gr) 0 var(--gl); } .setup { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; align-items: end; }
             .cal { --h: 340px; } .day { padding: 0 4px; } .shade, .nowmark { left: -4px; right: -4px; }
         }
+        @media (min-width: 900px) and (max-width: 1179px) { .top { flex-wrap: wrap; } .top .brand { flex: 1 0 100%; } }
         /* Desktop: settings in the header, the week on the left, the day on the right. */
         @media (min-width: 900px) {
-            .page { max-width: 1320px; margin: 0 auto; padding: 0 32px 40px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(390px, 1fr); gap: 0 40px; align-items: start; }
+            .page { max-width: 1320px; margin: 0 auto; padding: 0 var(--gr) 40px var(--gl); display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(390px, 1fr); gap: 0 40px; align-items: start; }
             .top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0 20px; } .brand { gap: 18px; } .brand img { height: 68px; } .brand h1 { font-size: 34px; } .brand p { font-size: 16px; }
-            .setup { margin: 0; grid-template-columns: auto 290px; } .spans button:hover:not([aria-pressed=true]), .boat:hover { color: var(--ink); } .boat:hover { background: var(--hair); }
-            #nowLine { margin: 0; } .weekbar { padding-left: 0; } .range h2 { font-size: 28px; } .arrows button:hover:not(:disabled) { background: var(--fill); }
+            .setup { margin: 0; grid-template-columns: 370px 250px; gap: 20px; align-items: end; } .setup .lbl, .brand { white-space: nowrap; } .spans button:hover:not([aria-pressed=true]) { color: var(--ink); } .sum button:hover b { background: var(--hair); }
+            #nowLine { margin: 0; } .weekbar { padding: 14px 0 0; } .range h2 { font-size: 28px; } .arrows button:hover:not(:disabled) { background: var(--fill); }
             .cal { --h: clamp(360px, calc(100vh - 420px), 640px); padding: 16px 0 0 48px; } .day { padding: 0 4px; } .shade, .nowmark { left: -4px; right: -4px; } .lab { font-size: 14px; }
             .day:hover .hd b { background: var(--fill); } .day[aria-pressed=true]:hover .hd b { background: var(--ink); } .day:hover:not([aria-pressed=true]) .col::after { content: ""; position: absolute; inset: -3px -2px; border: 2px solid var(--hair); border-radius: 10px; }
             .hours { display: block; position: absolute; left: 0; width: 44px; bottom: 0; height: var(--h); font-size: 13px; color: var(--soft); } .hours span { position: absolute; transform: translateY(-50%); }
@@ -196,7 +205,10 @@
 <div class="page">
     <header class="top">
         <div class="brand"><img src="logo.png" alt=""><div><h1>Tamaki Drive Bridge</h1><p>Outboard Boating Club <a class="beta" href="#beta" aria-label="Beta tool: read the disclaimer">Beta*</a></p></div></div>
-        <div class="setup"><div><span class="lbl" id="boatLbl">Boat height</span><button type="button" class="boat" id="boatBtn" aria-haspopup="dialog" aria-labelledby="boatLbl boatText"><span id="boatText">Add</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+        <div class="setup"><div class="sum" role="group" aria-label="Clearance you need">
+                <button type="button" id="boatBtn" aria-haspopup="dialog"><span>Boat height</span><b id="boatText">Add</b></button><i aria-hidden="true">+</i>
+                <button type="button" id="marginBtn" aria-haspopup="dialog"><span>Safety margin</span><b id="marginText"></b></button><i aria-hidden="true">=</i>
+                <div><span>You need</span><b id="needText"></b></div></div>
             <div><span class="lbl" id="spanLbl">Bridge span</span><div class="spans" id="spanGroup" role="group" aria-labelledby="spanLbl"></div></div></div>
     </header>
 
@@ -234,7 +246,7 @@
             <h3>Tide data</h3><p>Predictions for Auckland come from <a href="https://www.linz.govt.nz/sea/tides/tide-predictions" target="_blank" rel="noopener">Land Information New Zealand</a>. Times are New Zealand time, including daylight saving. <span id="sourceText"></span></p>
             <button type="button" class="txt" id="refreshBtn">Refresh tide data</button></details>
         <footer><div class="note" id="beta"><b>* Beta tool. Use at your own risk.</b> Do not rely on it for a passage. Times come from predicted tides, not measured water. Weather can raise the level. Check the <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC gap table</a> and the water itself before you go under.</div>
-            <div class="foot"><a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a><span class="version" id="versionTag">v11.0 beta</span></div></footer>
+            <div class="foot"><a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a><span class="version" id="versionTag">v11.1 beta</span></div></footer>
     </div>
 </div>
 
@@ -1645,7 +1657,7 @@
             $('key').classList.toggle('hidden', !known); $('ask').classList.toggle('hidden', known);
             if (!known || !ui.days.length) return;
 
-            $('key').innerHTML = '<span><i></i>' + fmtM(Math.max(ui.margin, SAFE_CUSHION_M)) + ' or more above your boat</span>' + (cautionPossible() ? '<span><i class="k2"></i>Tight</span>' : '') + '<span><i class="k3"></i>Night</span>';
+            $('key').innerHTML = (cautionPossible() ? '<span><i></i>Clear by ' + fmtM(SAFE_CUSHION_M) + ' or more</span><span><i class="k2"></i>Tight: ' + ui.margin.toFixed(2) + ' to ' + fmtM(SAFE_CUSHION_M) + '</span>' : '<span><i></i>Fits with your ' + fmtM(ui.margin) + ' margin</span>') + '<span><i class="k3"></i>Sunset to sunrise</span>';
             const samples = samplesOf(ui.days), safe = runs(samples, isSafe), any = runs(samples, fits);
             const colH = parseFloat(getComputedStyle($('cal').querySelector('.col') || $('cal')).height) || 300;
             const now = new Date();
@@ -1653,7 +1665,6 @@
             $('cal').innerHTML = hours + ui.days.slice(1, 8).map(day => {
                 const t0 = +startOfDay(day.date), len = addDays(day.date, 1) - t0, pc = t => (t - t0) / len * 100, px = ms => ms / len * colH;
                 const sun = sunTimes(day.date), box = (x, y) => 'top:' + pc(x).toFixed(2) + '%;height:' + (pc(y) - pc(x)).toFixed(2) + '%';
-                const night = t => t < sun.rise || t > sun.set;
                 const greens = clip(safe, day.date), spans = day.unavailable ? [] : clip(any, day.date);
                 let blocks = '', labels = '';
                 for (const w of spans) {
@@ -1663,14 +1674,9 @@
                     for (const g of mine.length ? mine : [w]) {
                         const lo = px(g.from - t0), hi = px(g.to - t0), tall = hi - lo;
                         // Inside the block when it fits; just outside when it does not,
-                        // so no opening is ever drawn without its times. If sunrise or
-                        // sunset would cut through a label, it steps to the longer side.
+                        // so no opening is ever drawn without its times.
                         const label = (text, top, outside) => {
-                            if (!outside && tall >= 60) for (const s of [px(sun.rise - t0), px(sun.set - t0)]) if (s > top - 1 && s < top + 17) {
-                                const okUp = s - 17 >= lo + 1, okDown = s + 17 <= hi;
-                                top = okUp && (!okDown || s - top > 8) ? s - 17 : okDown ? s + 1 : top;
-                            }
-                            labels += '<span class="lab' + (outside ? ' o' : night(t0 + (top + 8) / colH * len) ? ' n' : mine.length ? '' : ' t') + (g.to < now ? ' past' : '') + '" style="top:' + Math.max(-1, Math.min(colH - 16, top)).toFixed(1) + 'px">' + text + '</span>';
+                            labels += '<span class="lab' + (outside ? ' o' : mine.length ? '' : ' t') + (g.to < now ? ' past' : '') + '" style="top:' + Math.max(-1, Math.min(colH - 16, top)).toFixed(1) + 'px">' + text + '</span>';
                         };
                         const s = !g.up, e = !g.down, roomy = tall >= (s && e ? 40 : 21), above = px(w.from - t0) - 17, below = px(w.to - t0) + 1;
                         const over = !roomy && above >= -1;              // start sits above the block
@@ -1685,9 +1691,10 @@
                     '<span class="sr-only">' + DAYS[day.date.getDay()] + ' ' + day.date.getDate() + ' ' + MONTHS[day.date.getMonth()] + ', ' + words + '</span>' +
                     '<span aria-hidden="true"><span class="hd">' + (today ? 'Today' : DAY3[day.date.getDay()]) + '<b>' + day.date.getDate() + '</b></span><span class="col">' +
                     '<span class="shade" style="' + box(t0, sun.rise) + '"></span><span class="shade" style="' + box(sun.set, t0 + len) + '"></span>' + blocks +
-                    '<span class="veil" style="' + box(t0, sun.rise) + '"></span><span class="veil" style="' + box(sun.set, t0 + len) + '"></span>' + labels +
+                    labels +
                     (today ? '<span class="nowmark" style="top:' + pc(now) + '%"></span>' : '') + '</span></span></button>';
             }).join('');
+            if ($('cal').querySelector('.blk.past')) $('key').innerHTML += '<span><i class="k4"></i>Past</span>';
         }
 
         const checkOn = date => new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(ui.check / 60), ui.check % 60);
@@ -1745,11 +1752,11 @@
             document.querySelector('.steps').classList.toggle('hidden', !on);
             $('probe').classList.toggle('idle', !o);
             if (!o) { v.className = ''; v.innerHTML = 'Drag along the curve, or tap here.'; return; }
-            const above = gapAt(o.height) - ui.boat, at = o.until && withDay(o.until, ui.date);
+            const at = o.until && withDay(o.until, ui.date);
             // One line for the outcome, one for the sum behind it.
             const head = o.status === 'danger' ? 'Does not fit' + (at ? ' until ' + at : '') : { safe: 'Fits', caution: 'Tight' }[o.status] + (at ? ' until ' + at : '');
             v.className = o.status;
-            v.innerHTML = '<strong>' + MARK[o.status] + head + '</strong><br>' + spanName().replace(' span', '') + ' gap ' + fmtM(gapAt(o.height)) + ', ' + (above >= 0 ? fmtM(above) + ' above boat' : fmtM(above) + ' too low');
+            v.innerHTML = '<strong>' + MARK[o.status] + head + '</strong><br>' + spanName().replace(' span', '') + ' gap ' + fmtM(gapAt(o.height)) + ', you need ' + fmtM(required());
         }
 
         // Clearance through the day. Above the line you need, you fit.
@@ -1776,13 +1783,13 @@
                 '<path d="' + path + '" fill="none" stroke="var(--deck-ink)" stroke-width="2.25" stroke-linejoin="round"/>';
             // The need label goes where the curve is lowest, clear of the pins.
             const taken = ui.check === null ? [] : [x(checkOn(ui.date))];
-            const highs = day.points.filter(p => p.kind === 'high').map(p => Math.max(62, Math.min(W - 62, x(p.time))));
+            const highs = day.points.filter(p => p.kind === 'high').map(p => Math.max(74, Math.min(W - 74, x(p.time))));
             const room = a => Math.min(...taken.map(t => Math.abs(t - a)));
             const clash = a => { for (let q = a - 56; q <= a + 56; q += 8) { const v = y(gapAt(smooth(t0 + Math.max(0, Math.min(1, q / W)) * len))); if (v > ny - 26 && v < ny + 2) return true; } return false; };
-            const spots = highs.concat([W / 2, W / 4, W * 3 / 4, 62, W - 62]);
-            const free = spots.find(a => room(a) > 62 && !clash(a)) || spots.find(a => room(a) > 56) || highs[0] || 62;
+            const spots = highs.concat([W / 2, W / 4, W * 3 / 4, 74, W - 74]);
+            const free = spots.find(a => room(a) > 62 && !clash(a)) || spots.find(a => room(a) > 56) || highs[0] || 74;
             let text = '<text class="halo need" text-anchor="middle" x="' + free + '" y="' + (ny - 8) + '">You need ' + need.toFixed(2) + ' m</text>';
-            for (const h of [0, 6, 12, 18, 24]) text += '<text x="' + (h === 0 ? 12 : h === 24 ? W - 12 : x(new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate(), h))) + '" y="' + (H - 5) + '" text-anchor="' + (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') + '">' + pad2(h) + ':00</text>';
+            for (const h of [0, 6, 12, 18, 24]) text += '<text x="' + (h === 0 ? 20 : h === 24 ? W - 20 : x(new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate(), h))) + '" y="' + (H - 5) + '" text-anchor="' + (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') + '">' + pad2(h) + ':00</text>';
             host.firstElementChild.innerHTML = svg + text;
             const pin = $('pin'), t = ui.check === null ? null : checkOn(ui.date), o = t && outcome(t);
             pin.classList.toggle('hidden', !o);
@@ -1809,6 +1816,8 @@
             $('limitLine').textContent = limit === null ? '' : 'You need ' + fmtM(required()) + '. ' + (limit < 0 ? 'That is too tall for the ' + spanName() + ' at any normal tide.' : 'Under the ' + spanName() + ' you fit when the tide is ' + fmtM(limit) + ' or lower' + (cautionPossible() ? ', and are clear at ' + (limit - safeSpareThreshold(ui.margin)).toFixed(2) + ' m.' : '.'));
             $('tideDate').value = fmtDateValue(ui.date);
             $('boatText').textContent = ui.boat === null ? 'Add' : fmtM(ui.boat);
+            $('marginText').textContent = fmtM(ui.margin);
+            $('needText').textContent = ui.boat === null ? '\u2013' : fmtM(required());
         }
 
         function renderSource() {
@@ -1942,8 +1951,9 @@
             $('timeInput').onclick = e => { try { e.target.showPicker(); } catch (err) { /* opens by itself */ } };
 
             const sheet = $('sheet');
-            const openSheet = () => { renderSettings(); sheet.showModal(); if (ui.boat === null) $('boatInput').focus(); else $('sheetDone').focus({ focusVisible: false }); };
-            $('boatBtn').onclick = openSheet; $('askBtn').onclick = openSheet;
+            const openSheet = id => { renderSettings(); sheet.showModal(); $(id).focus(); };
+            $('boatBtn').onclick = $('askBtn').onclick = () => openSheet('boatInput');
+            $('marginBtn').onclick = () => openSheet('marginInput');
             $('sheetDone').onclick = () => sheet.close();
             sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
             sheet.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); sheet.close(); } };
