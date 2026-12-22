@@ -1,34 +1,34 @@
 # Auckland Bridge Clearance Calculator
 
-A beautiful, validated web application for calculating safe passage times under the Tamaki Drive bridge in Auckland, New Zealand.
+See when your boat fits under the Tamaki Drive bridge in Auckland, New Zealand.
+
+**Beta tool. Use at your own risk.** Times come from predicted tides, not measured water. Check the OBC gap table before you go.
 
 ## 🌊 Features
 
 - **Official LINZ tide data**, bundled with the site so it loads without a CORS proxy
 - **Dual bridge spans**: IN/OUT (6.2m) and HIGH (6.5m) clearance options
-- **Planning first**: passage windows for the next seven or fourteen days, not one
-  moment at a time
-- **No submit button**: the answer, the day rows and the week grid redraw as you
-  change the date, time, span, margin or boat height
-- **Safe, caution and danger**: a window is safe once clearance above the boat
-  reaches whichever is greater, your margin or 0.5m - the two never stack - and a
-  window is never drawn across a period the boat does not fit
-- **Mobile first**: one layout at two widths; the setup panel becomes a left rail
-  and the day list becomes a week grid on a clock at 1000px and up
+- **A week at a glance**: a calendar of every opening, day and night, for any week
+  the tide tables cover
+- **Now**: whether the boat fits this minute, and until when
+- **Check any time**: drag along the day's clearance curve
+- **LINZ tide times** for the chosen day, to cross-check against another source
+- **Clear and tight**: a time is clear once the space above the boat reaches your
+  margin or 0.5m, whichever is greater - the two never stack
+- **Phone and desktop** layouts, light and dark
 - **Validated calculations**: checked against every value of the OBC published chart
 
 ## 🚤 How It Works
 
 The calculator uses the formula:
 ```
-Actual Clearance = Bridge Clearance at Chart Datum - Tide Height
-Spare Clearance = Actual Clearance - (Boat Height + Safety Margin)
+Gap  = span height at chart datum - tide height
+Need = boat height + safety margin
 ```
 
-**Safety Status:**
-- **SAFE**: Spare clearance ≥ 0.5m (green)
-- **CAUTION**: 0m ≤ Spare clearance < 0.5m (orange)
-- **DANGER**: Spare clearance < 0m (red)
+- **Clear**: the gap leaves your margin or 0.5m above the boat, whichever is greater
+- **Tight**: the boat fits with your margin, but with less than 0.5m
+- **Does not fit**: the gap is less than you need
 
 ## 📊 Data Source
 
@@ -84,7 +84,6 @@ paths — they are just less reliable, so keeping `tides/` current is worthwhile
 
 ### Technologies
 - Pure HTML/CSS/JavaScript (no dependencies)
-- Modern CSS with backdrop-filter for glass effects
 - Fetch API, same-origin for bundled tide data and CORS-proxied only as a fallback
 - Responsive design with CSS Grid and Flexbox
 
@@ -95,7 +94,7 @@ paths — they are just less reliable, so keeping `tides/` current is worthwhile
 - Mobile browsers ✓
 
 ### Performance
-- Lightweight: Single HTML file
+- Lightweight: one HTML file and one small font file
 - Fast loading: No external dependencies
 - Offline-ready: Once loaded, works without internet (for cached dates)
 
@@ -128,17 +127,11 @@ npx http-server
 
 ## 📱 Usage Instructions
 
-1. **Boat height**: waterline to your highest point, unladen. Remembered on this
-   device, so it only has to be set once.
-2. **Safety margin**: how much clearance you want left above the boat. Steps of
-   0.05m; 0 is valid and shows the bare gap.
-3. **Bridge span**: IN/OUT (6.2m) or HIGH (6.5m).
-4. **Date and time**: the moment you want an answer for. "Now" jumps to the
-   current time; the arrows step a day.
-
-The verdict for that moment appears directly under the inputs, and the passage
-windows for the coming week appear below it. Tap a day to open its tide curve
-and see what each window opens, peaks and closes at. There is nothing to submit.
+1. **Boat height**: waterline to your highest point, unladen, plus the safety margin
+   you want. Remembered on this device.
+2. **Bridge span**: IN/OUT (6.2m) or HIGH (6.5m).
+3. **Pick a day** in the calendar. Each block is a time your boat fits.
+4. **Check a time**: drag along the curve, or tap "Check a time" to enter one.
 
 ## ⚠️ Important Safety Notes
 

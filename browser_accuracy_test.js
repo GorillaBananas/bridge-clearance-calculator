@@ -258,26 +258,18 @@
         console.log('calculateClearance function available');
     }
 
-    // Check current UI state. These ids are the ones the page actually uses;
-    // margin and boat height are read from their displayed values because both
-    // are steppers rather than typed fields.
-    const dateInput = document.getElementById('tideDate');
-    const timeInput = document.getElementById('preferredTime');
-    const boatReadout = document.getElementById('boatReadout');
-    const marginReadout = document.getElementById('marginReadout');
+    // Check current UI state. These ids are the ones the page actually uses.
+    const nowLine = document.getElementById('nowLine');
+    const boat = document.getElementById('boatText');
+    const day = document.getElementById('dayTitle');
+    const opens = document.getElementById('opens');
 
-    if (dateInput && timeInput && boatReadout && marginReadout) {
+    if (nowLine && boat && day && opens) {
         console.log('\nCurrent UI values:');
-        console.log(`  Date: ${dateInput.value}`);
-        console.log(`  Time: ${timeInput.value}`);
-        console.log(`  Boat height: ${boatReadout.textContent.trim()}`);
-        console.log(`  Safety margin: ${marginReadout.textContent.trim()}`);
-
-        const result = document.getElementById('resultWrap');
-        if (result && result.innerText.trim()) {
-            console.log('\nDisplayed result:');
-            console.log('  ' + result.innerText.trim().replace(/\n/g, '\n  '));
-        }
+        console.log(`  Now: ${nowLine.innerText.trim().replace(/\n/g, ' ')}`);
+        console.log(`  Boat height: ${boat.textContent.trim()}`);
+        console.log(`  Day: ${day.textContent.trim()}`);
+        console.log('  ' + opens.innerText.trim().replace(/\n/g, '\n  '));
     } else {
         console.log('\nUI elements not found - is this the current version of the page?');
     }

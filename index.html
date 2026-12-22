@@ -3,22 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0A1628">
     <meta name="application-name" content="Bridge Clearance">
-    <meta name="theme-color" content="#0A1628">
+    <meta name="theme-color" content="#0b3a48">
     
     <!-- Primary Meta Tags. Note the site is served from a project subdirectory,
          gorillabananas.github.io/bridge-clearance-calculator/, not the user root.
          Absolute URLs below must include it: og:url and og:image are required to
          be absolute, and pointing them at the root gives a dead link preview. -->
-    <meta name="description" content="Calculate safe passage times under Auckland's Tamaki Drive bridge with real-time tide data from LINZ. Professional maritime navigation tool for boat skippers.">
+    <meta name="description" content="See when your boat fits under Auckland's Tamaki Drive bridge, day by day, from LINZ tide predictions. Beta tool: use at your own risk.">
     <meta name="keywords" content="bridge clearance, tide calculator, Auckland, Tamaki Drive, boat navigation, LINZ tides, OBC">
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://gorillabananas.github.io/bridge-clearance-calculator/">
     <meta property="og:title" content="OBC Bridge Clearance Calculator">
-    <meta property="og:description" content="Calculate safe passage times under Auckland's Tamaki Drive bridge with real-time LINZ tide data.">
+    <meta property="og:description" content="See when your boat fits under Auckland's Tamaki Drive bridge, from LINZ tide predictions. Beta tool.">
     <meta property="og:image" content="https://gorillabananas.github.io/bridge-clearance-calculator/icon-512.png">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
@@ -27,7 +26,7 @@
     <meta property="twitter:card" content="summary">
     <meta property="twitter:url" content="https://gorillabananas.github.io/bridge-clearance-calculator/">
     <meta property="twitter:title" content="OBC Bridge Clearance Calculator">
-    <meta property="twitter:description" content="Calculate safe passage times under Auckland's Tamaki Drive bridge">
+    <meta property="twitter:description" content="See when your boat fits under Auckland's Tamaki Drive bridge. Beta tool.">
     <meta property="twitter:image" content="https://gorillabananas.github.io/bridge-clearance-calculator/icon-512.png">
     
     <!-- Apple Touch Icons - Boat emoji -->
@@ -38,1248 +37,215 @@
     
     <!-- Web App Manifest removed to ensure normal website behavior with address bar and navigation buttons -->
     
-    <title>OBC Bridge Clearance Calculator</title>
+    <title>OBC Bridge Clearance</title>
     <style>
-        /* ------------------------------------------------------------------
-           Design tokens.
-
-           The design is specified in oklch. Every token is declared twice: a
-           hex approximation first, then the exact oklch inside @supports, so
-           an older browser on a boat still gets a page that reads correctly
-           rather than one with unpainted colours.
-           ------------------------------------------------------------------ */
+        /* One idea: the week is a calendar and the openings are its events.
+           White canvas, one dark surface (the day being planned), one accent
+           (open). Coral appears only when a chosen time does not fit. */
+        @font-face { font-family: Geist; src: url(fonts/geist.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
         :root {
-            --navy: #0A1628;
-            --paper: #F7F5F0;
-            --app-bg: #EFECE5;
-            --recessed: #E6E2D9;
-            --track: #E2DED5;
-            --card: #FFFFFF;
-
-            --safe: #56DB8F;
-            --safe-soft: #A8EABE;
-            --safe-softer: #CFF2DA;
-            --safe-deep: #005129;
-            --on-safe: #08240F;
-
-            --caution: #F8CA65;
-            --caution-ink: #4C2A00;
-            --caution-line: #A77F19;
-
-            --danger: #DA534F;
-            --danger-ink: #FFF4F2;
-            --danger-line: #BD413F;
-
-            --beta: #F5CB70;
-            --link: #0074A6;
-            --link-hover: #005080;
-
-            --muted: #58666D;
-            --muted-strong: #424F56;
-            --muted-45: #4B575F;
-            --muted-48: #536067;
-            --muted-55: #66747B;
-            --border: #CBDAE3;
-
-            --on-navy: #99AFBB;
-            --on-navy-72: #93A8B4;
-            --on-navy-76: #9FB5C1;
-            --on-navy-80: #B2C0C9;
-            --on-navy-84: #B8CFDB;
-
-            --tap: 46px;
-
-            /* Curve fills: the band colours, lightened so the tide line reads over them */
-            --curve-caution: #FDEBC4;
-            --curve-safe: #C6EFD5;
-            --caution-soft: #FBDD9C;
+            --bg: #fff; --ink: #0c2229; --soft: #566a71; --hair: #e3e9ea; --fill: #f1f5f5; --night: #e9efef;
+            --open: #0b7d60; --on-open: #fff; --tight: #eeb04b; --on-tight: #3a2500; --dim: .42; --link: #0b6a55; --bad: #c03a24; --now-safe: #dcf1e8; --now-tight: #fdf0d2; --now-shut: #fae8e4;
+            --deck: #0c2229; --deck2: #17343d; --deck-ink: #f3f8f8; --deck-soft: #a5bbc1; --deck-hair: #28474f; --glow: #46d3a8; --amber: #f5bd5a; --coral: #ff9780;
+            color-scheme: light;
         }
-
-        @supports (color: oklch(0.8 0.16 155)) {
-            :root {
-                --safe: oklch(0.80 0.16 155);
-                --safe-soft: oklch(0.88 0.09 155);
-                --safe-softer: oklch(0.93 0.05 155);
-                --safe-deep: oklch(0.38 0.10 155);
-                --caution: oklch(0.86 0.13 85);
-                --caution-ink: oklch(0.32 0.08 70);
-                --caution-line: oklch(0.62 0.12 85);
-                --danger: oklch(0.62 0.17 25);
-                --danger-ink: oklch(0.98 0.02 25);
-                --danger-line: oklch(0.55 0.16 25);
-                --beta: oklch(0.86 0.12 85);
-                --link: oklch(0.52 0.13 232);
-                --link-hover: oklch(0.40 0.13 232);
-                --muted: oklch(0.50 0.02 232);
-                --muted-strong: oklch(0.42 0.02 232);
-                --muted-45: oklch(0.45 0.02 232);
-                --muted-48: oklch(0.48 0.02 232);
-                --muted-55: oklch(0.55 0.02 232);
-                --border: oklch(0.88 0.02 232);
-                --on-navy: oklch(0.74 0.03 232);
-                --on-navy-72: oklch(0.72 0.03 232);
-                --on-navy-76: oklch(0.76 0.03 232);
-                --on-navy-80: oklch(0.80 0.02 232);
-                --on-navy-84: oklch(0.84 0.03 232);
-                --curve-caution: oklch(0.95 0.04 85);
-                --curve-safe: oklch(0.93 0.07 155);
-                --caution-soft: oklch(0.90 0.10 85);
-            }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) {
+            --bg: #07151a; --ink: #edf4f4; --soft: #9bb0b6; --hair: #1c333b; --fill: #11272e; --night: #0c1f26;
+            --open: #2fb48c; --on-open: #04231a; --dim: .66; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
+            color-scheme: dark;
+        } }
+        :root[data-theme=dark] {
+            --bg: #07151a; --ink: #edf4f4; --soft: #9bb0b6; --hair: #1c333b; --fill: #11272e; --night: #0c1f26;
+            --open: #2fb48c; --on-open: #04231a; --dim: .66; --link: #5fd6b1; --bad: #ff9780; --now-safe: #0f3529; --now-tight: #3b2f12; --now-shut: #3a1d19; --deck: #0f272f; --deck2: #1a3943;
+            color-scheme: dark;
         }
-
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
+        * { box-sizing: border-box; min-width: 0; }
         html { -webkit-text-size-adjust: 100%; }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-                         'Helvetica Neue', Arial, sans-serif;
-            background: var(--app-bg);
-            color: var(--navy);
-            font-size: 14px;
-            line-height: 1.45;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* The design's uppercase micro-labels. Archivo Narrow in the mock; the
-           system stack with tighter tracking here, so the page ships without a
-           webfont dependency. */
-        .label {
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            color: var(--muted);
-        }
-
-        .num { font-variant-numeric: tabular-nums; }
-        .unit { font-size: 0.44em; font-weight: 600; letter-spacing: 0; }
-
-        a { color: var(--link); }
-        a:hover { color: var(--link-hover); }
-
-        button {
-            font: inherit;
-            color: inherit;
-            background: none;
-            border: 0;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
-
-        .shell { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
-
-        /* ------------------------------------------------------------- header */
-
-        .masthead {
-            background: var(--navy);
-            color: var(--paper);
-            padding: 14px 18px 18px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-
-        .masthead-top { display: flex; align-items: center; gap: 11px; }
-        .masthead-logo { flex: 0 0 auto; height: 38px; width: auto; object-fit: contain; }
-        .masthead-names { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-
-        .masthead-title { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; }
-        .beta-tag {
-            font-size: 11px;
-            font-weight: 700;
-            letter-spacing: 0.14em;
-            vertical-align: 2px;
-            color: var(--beta);
-            text-decoration: none;
-        }
-        .beta-tag:hover { color: var(--beta); text-decoration: underline; }
-        .masthead-where { font-size: 12.5px; color: var(--on-navy-76); }
-
-        .masthead-info {
-            flex: 0 0 auto;
-            width: 34px; height: 34px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.09);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 15px; font-weight: 600;
-            color: var(--on-navy-84);
-            text-decoration: none;
-        }
-
-        .masthead-blurb { font-size: 13px; line-height: 1.45; color: var(--on-navy-80); }
-        .masthead-rule { height: 1px; background: rgba(255,255,255,0.12); }
-
-        .gap-now { display: flex; flex-direction: column; gap: 3px; }
-        .gap-now .label { color: var(--on-navy-72); }
-        .gap-now-figure { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-        .gap-now-figure .unit { font-size: 17px; }
-        .gap-now-when { font-size: 13.5px; color: var(--on-navy-80); }
-
-        /* --------------------------------------------------------- setup card */
-
-        .setup {
-            margin: 16px 14px 0;
-            background: var(--card);
-            border-radius: 22px;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-
-        .field { display: flex; flex-direction: column; gap: 8px; }
-        .field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-        .field-note { font-size: 12px; color: var(--muted-55); }
-        .help { font-size: 12px; line-height: 1.4; color: var(--muted); }
-
-        .row { display: flex; gap: 10px; }
-        .row > .field:first-child { flex: 1.35; min-width: 0; }
-        .row > .field:last-child { flex: 1; min-width: 0; }
-
-        /* A recessed group holding tap targets, per the design's inset controls */
-        .inset {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            background: var(--app-bg);
-            padding: 4px;
-            border-radius: 14px;
-        }
-
-        .inset-btn {
-            /* manipulation kills the double-tap zoom delay; the rest stops a long
-               press raising the text selection or magnifier over the control. */
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
-            -webkit-touch-callout: none;
-            width: 36px;
-            height: var(--tap);
-            border-radius: 11px;
-            background: var(--card);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 19px;
-            color: var(--muted-strong);
-        }
-        .inset-btn:active { background: var(--recessed); }
-        .inset-btn.wide { width: auto; padding: 0 12px; font-size: 13px; font-weight: 600; color: var(--link); }
-        .inset-btn.step { width: var(--tap); font-size: 24px; }
-
-        .inset-readout {
-            flex: 1;
-            min-width: 0;
-            text-align: center;
-            display: block;
-            padding: 0;
-        }
-        .inset-readout .primary { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-        .inset-readout .secondary { font-size: 11.5px; color: var(--muted); }
-        .inset-readout.figure { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-        .inset-readout.figure .unit { font-size: 15px; }
-
-        /* The native pickers sit invisibly over their readouts, so a tap opens the
-           platform date/time UI and the keyboard is never needed. */
-        .picker-wrap { position: relative; flex: 1; min-width: 0; }
-        .picker-wrap > input {
-            position: absolute; inset: 0;
-            width: 100%; height: 100%;
-            opacity: 0;
-            border: 0; padding: 0;
-            font: inherit;
-            cursor: pointer;
-        }
-
-        .segmented { display: flex; gap: 6px; background: var(--app-bg); padding: 4px; border-radius: 14px; }
-        .segmented button {
-            flex: 1;
-            height: var(--tap);
-            border-radius: 11px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 15px;
-            color: var(--muted-45);
-        }
-        .segmented button[aria-pressed="true"] { background: var(--navy); color: var(--paper); font-weight: 600; }
-
-        .chips { display: flex; gap: 6px; }
-        .chips button {
-            flex: 1;
-            padding: 10px 0;
-            text-align: center;
-            border-radius: 10px;
-            background: var(--app-bg);
-            font-size: 13px;
-            color: var(--muted-45);
-        }
-        .chips button[aria-pressed="true"] { background: var(--navy); color: var(--paper); font-weight: 600; }
-
-        /* ------------------------------------------------------------- result */
-
-        .result-wrap { margin: 12px 14px 0; display: flex; flex-direction: column; gap: 8px; }
-
-        .result {
-            padding: 16px;
-            border-radius: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            background: var(--safe);
-            color: var(--on-safe);
-        }
-        .result.caution { background: var(--caution); color: var(--caution-ink); }
-        .result.danger { background: var(--danger); color: var(--danger-ink); }
-
-        .result-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-        .result-when { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-        .result-pill {
-            font-size: 12px; font-weight: 700;
-            letter-spacing: 0.14em; text-transform: uppercase;
-            padding: 4px 10px; border-radius: 999px;
-            background: rgba(8,36,15,0.14);
-            white-space: nowrap;
-        }
-        .result.danger .result-pill { background: rgba(255,255,255,0.20); }
-
-        .result-figures { display: flex; gap: 12px; }
-        .result-figure { flex: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-        .result-figure .value { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
-        .result-figure .value .unit { font-size: 18px; }
-        .result-figure .caption { font-size: 13px; }
-
-        .result-divide { width: 1px; background: rgba(8,36,15,0.18); }
-        .result-rule { height: 1px; background: rgba(8,36,15,0.18); }
-        .result.danger .result-divide,
-        .result.danger .result-rule { background: rgba(255,255,255,0.30); }
-
-        .result-detail { font-size: 13px; line-height: 1.5; }
-        .result-detail .clause { display: block; }
-
-        /* Deliberately not tinted: this line states the safe *and* the danger
-           threshold, so wearing either colour misreads. It sat on the safe green
-           under danger verdicts, which is the one contradiction a safety page
-           cannot afford. */
-        .limits {
-            padding: 11px 14px;
-            border-radius: 14px;
-            background: var(--card);
-            border: 1px solid var(--border);
-            font-size: 12.5px;
-            line-height: 1.45;
-            color: var(--muted-strong);
-        }
-
-        .result-tail { margin: 8px 14px 0; display: flex; flex-direction: column; gap: 8px; }
-        .result-tail:empty { display: none; }
-
-        .next-passage {
-            padding: 14px 16px;
-            border-radius: 14px;
-            background: var(--card);
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .next-passage .headline { font-size: 16px; font-weight: 700; }
-        .next-passage .sub { font-size: 13px; color: var(--muted); }
-
-        /* --------------------------------------------------------- provenance */
-
-        .provenance {
-            margin: 18px 14px 0;
-            padding: 11px 14px;
-            border-radius: 14px;
-            background: var(--recessed);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .provenance .who { font-size: 13px; font-weight: 600; color: var(--navy); }
-        .provenance .when { font-size: 12px; line-height: 1.35; color: var(--muted-45); }
-        .provenance button {
-            flex: 0 0 auto;
-            padding: 10px 12px;
-            border-radius: 10px;
-            background: var(--card);
-            font-size: 13px;
-            font-weight: 600;
-            color: var(--link);
-        }
-        .provenance.stale { background: var(--caution); }
-        .provenance.stale .when { color: var(--caution-ink); }
-
-        /* ----------------------------------------------------------- day list */
-
-        /* The answer above and the week below are two different questions. Give the
-           break room and a rule, rather than letting the list crowd the result. */
-        /* A change of subject, not another card: everything above answers "this
-           date", everything below is the planning list. Against a stack of white
-           cards a hairline did not read as a boundary at all. */
-        .days-head {
-            display: flex; justify-content: space-between; align-items: center;
-            margin: 44px 18px 0;
-            padding-top: 28px;
-            border-top: 2px solid var(--border);
-            gap: 10px;
-        }
-        /* A heading, not a caption: it has to hold its own against the cards
-           above it, or the list reads as more of the same date. */
-        .days-title {
-            display: flex;
-            align-items: baseline;
-            flex-wrap: wrap;
-            gap: 10px;
-            font-size: 17px;
-            font-weight: 700;
-            letter-spacing: -0.01em;
-            color: var(--navy);
-        }
-        .days-range { font-size: 13px; font-weight: 500; color: var(--muted); }
-
-        .days { margin: 14px 4px 0; display: flex; flex-direction: column; gap: 4px; }
-
-        .legend { display: flex; flex-wrap: wrap; gap: 14px; padding: 0 14px 10px; font-size: 12px; color: var(--muted); }
-        .legend span { display: flex; align-items: center; gap: 6px; }
-
-        .dot { width: 9px; height: 9px; border-radius: 5px; flex: 0 0 auto; }
-        .dot.safe { background: var(--safe); }
-        .dot.caution { background: var(--caution); }
-        .dot.danger { background: var(--danger); }
-
-        .day {
-            display: flex;
-            gap: 8px;
-            position: relative;
-            padding: 10px 22px 10px 14px;
-            border-radius: 16px;
-            background: transparent;
-            border: 1px solid transparent;
-            width: 100%;
-            text-align: left;
-        }
-        .day.today { background: var(--card); border-color: var(--border); }
-        /* 52 + 8 is the old 48 + 12: "Wed 18" no longer wraps, and the windows
-           keep the width that lets a 360px phone fit each on one line. */
-        .day-name { width: 52px; flex: 0 0 auto; padding-top: 3px; white-space: nowrap; font-size: 14px; font-weight: 700; color: var(--muted-strong); }
-        .day.today .day-name { color: var(--navy); }
-
-        /* Open, the row is the panel's heading rather than a 48px day stub. */
-        .day-name.open { width: auto; flex: 1; padding-top: 0; font-size: 16px; color: var(--navy); }
-        .day .close { flex: 0 0 auto; font-size: 13px; font-weight: 600; color: var(--link); white-space: nowrap; }
-        .day-windows { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-
-        .win { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-        .win.past { opacity: 0.4; }
-        .win-times { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-        .win-note { font-size: 12.5px; color: var(--muted); }
-        .day-empty { font-size: 13px; color: var(--muted); padding-top: 2px; }
-
-        /* Nothing said a row opens. The chevron does, without a label. */
-        /* In the row's right padding, so it takes no width from the times. */
-        .chev {
-            position: absolute;
-            top: 12px;
-            right: 8px;
-            font-size: 22px;
-            line-height: 20px;
-            color: var(--muted);
-        }
-
-        .next-day {
-            font-size: 0.6em;
-            font-weight: 700;
-            vertical-align: super;
-            line-height: 0;
-            margin-left: 1px;
-            color: var(--muted);
-        }
-        .sr-only {
-            position: absolute;
-            width: 1px; height: 1px;
-            overflow: hidden;
-            clip: rect(0 0 0 0);
-            white-space: nowrap;
-        }
-
-        .days-more { padding: 16px 14px 6px; font-size: 14px; font-weight: 600; color: var(--link); text-align: left; }
-
-        /* A date outside the visible list has no row to expand, so its windows,
-           its curve and its published tide times are shown in a card under the
-           verdict instead. Without it, picking a date past the fortnight gave a
-           reading for one minute and nothing else - and on mobile, where the
-           desktop day card is hidden, nothing at all. */
-        .picked {
-            margin: 12px 14px 0;
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-        }
-        .picked-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: 10px;
-            padding: 14px 18px 0;
-        }
-        .picked-title { font-size: 16px; font-weight: 700; color: var(--navy); }
-        .picked-note { font-size: 12.5px; color: var(--muted); text-align: right; }
-        /* Already the selected date; the button would be a no-op. */
-        .picked .detail-actions { display: none; }
-
-        .day-block { display: flex; flex-direction: column; }
-
-        /* A day with two windows ran into the next with nothing between them. A
-           hairline marks where one day ends; next to a card (today, or an open
-           day) the card's own edge already does, so the line is dropped there. */
-        .day-block + .day-block::before {
-            content: '';
-            height: 1px;
-            margin: 0 14px 4px;
-            background: var(--border);
-        }
-        .day-block.today::before,
-        .day-block.today + .day-block::before,
-        .day-block.open::before,
-        .day-block.open + .day-block::before { display: none; }
-
-        /* An open day is lifted clear of the rows either side of it, so the detail
-           reads as belonging to that day rather than running into its neighbours. */
-        .day-block.open {
-            background: var(--card);
-            border-radius: 20px;
-            border: 1px solid var(--border);
-            margin: 12px 0;
-            box-shadow: 0 10px 28px rgba(10, 22, 40, 0.10);
-        }
-        .day-block.open > .day { border-color: transparent; background: transparent; padding: 14px 18px; align-items: baseline; }
-
-        .day-detail {
-            margin: 0 18px;
-            padding: 18px 0 20px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        .day-detail-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            gap: 10px;
-            font-size: 16px;
-            font-weight: 700;
-        }
-        .day-detail-head .close { font-size: 13px; font-weight: 600; color: var(--link); white-space: nowrap; }
-
-        .curve { width: 100%; height: auto; display: block; margin-bottom: 2px; }
-
-        /* Two dashed lines with nothing naming them is a puzzle, not a chart. */
-        .curve-key { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted-45); }
-        .curve-key span { display: flex; align-items: center; gap: 8px; }
-        .curve-key i {
-            flex: 0 0 auto;
-            width: 22px; height: 0;
-            border-top: 2px dashed var(--danger-line);
-        }
-        .curve-key i.safe { border-top-color: var(--caution-line); }
-        .curve-key b { font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-        /* The curve sits under the windows as context, separated by a single rule. */
-        .day-chart {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            padding-top: 18px;
-            border-top: 1px solid var(--app-bg);
-        }
-
-        .tide-table {
-            display: flex;
-            flex-direction: column;
-            padding-top: 18px;
-            border-top: 1px solid var(--app-bg);
-        }
-        .tide-table .label { margin-bottom: 8px; }
-
-        .tide-row {
-            display: flex;
-            align-items: baseline;
-            justify-content: space-between;
-            gap: 12px;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--app-bg);
-            font-size: 14px;
-        }
-        .tide-row:last-child { border-bottom: 0; }
-        .tide-row .when { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
-        .tide-row .when .num { font-weight: 700; }
-        .tide-row .kind { font-size: 12.5px; color: var(--muted); }
-        .tide-row .height { flex: 0 0 auto; font-weight: 700; }
-
-        .detail-window { display: flex; flex-direction: column; gap: 12px; }
-        .detail-window + .detail-window { padding-top: 20px; border-top: 1px solid var(--app-bg); }
-        .day-detail > .detail-window:first-child { padding-top: 0; }
-        .detail-window-head { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-        .detail-window-head .times { font-size: 17px; font-weight: 700; }
-        .detail-window-head .dur { font-size: 12.5px; color: var(--muted); margin-left: auto; }
-
-        .moments { display: flex; gap: 8px; }
-        .moment {
-            flex: 1;
-            min-width: 0;
-            padding: 12px 10px;
-            border-radius: 12px;
-            background: var(--app-bg);
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-        /* Named `peak`, not `best`: the week's best-window card is `.best`, and a
-           `.moment.best` silently inherited its margin and padding, which is what
-           pushed this card 20px below its neighbours. */
-        .moment.peak { background: var(--safe-soft); }
-        /* All three labels hold one line, so the cards keep a common baseline. */
-        .moment .when { font-size: 11.5px; font-weight: 600; color: var(--muted-45); white-space: nowrap; }
-        .moment.peak .when { color: var(--safe-deep); }
-        .moment .gap { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-        .moment .qual { font-size: 12px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
-        .moment.peak .qual { color: var(--safe-deep); }
-        .moment .spare { font-size: 12px; color: var(--muted); }
-        .moment.peak .spare { color: var(--safe-deep); }
-
-        .detail-safe { font-size: 12.5px; color: var(--muted-45); }
-        .detail-actions { display: flex; gap: 8px; margin-top: 4px; }
-        .detail-actions button {
-            flex: 1;
-            height: var(--tap);
-            border-radius: 12px;
-            background: var(--navy);
-            color: var(--paper);
-            font-size: 14px;
-            font-weight: 600;
-        }
-
-        .best {
-            margin: 20px 14px 0;
-            padding: 14px 16px;
-            background: var(--card);
-            border-radius: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-        .best .headline { font-size: 17px; font-weight: 700; }
-        .best .sub { font-size: 13px; color: var(--muted); }
-
-        /* ------------------------------------------------------ caveats/footer */
-
-        .caveats {
-            margin: 20px 14px 0;
-            padding: 18px;
-            border-radius: 18px;
-            background: var(--card);
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            scroll-margin-top: 12px;
-        }
-        .caveats h2 { font-size: 17px; font-weight: 700; }
-        .caveats h3 { font-size: 14px; font-weight: 700; margin-bottom: 3px; }
-        .caveats p { font-size: 13px; line-height: 1.55; color: var(--muted-strong); }
-        .caveats p + p { margin-top: 8px; }
-
-        .site-footer {
-            margin-top: auto;
-            display: flex;
-            gap: 14px;
-            align-items: center;
-            padding: 18px 18px 26px;
-            font-size: 12px;
-            color: var(--muted);
-        }
-        .site-footer .version { margin-left: auto; }
-
-        /* -------------------------------------------------------------- misc */
-
+        body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; font: 400 16px/1.5 Geist, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+        button, input { font: inherit; color: inherit; }
+        button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+        h1, h2, h3, p { margin: 0; } a { color: var(--link); text-underline-offset: 3px; }
+        svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        :focus-visible { outline: 2px solid var(--open); outline-offset: 2px; }
         .hidden { display: none !important; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-        .error-panel {
-            margin: 12px 14px 0;
-            padding: 14px 16px;
-            border-radius: 14px;
-            background: var(--danger);
-            color: var(--danger-ink);
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
+        .top { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 0; }
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .brand img { height: 52px; width: auto; filter: brightness(0); }
+        .brand h1 { font-size: clamp(23px, 6.7vw, 27px); line-height: 1.1; font-weight: 650; letter-spacing: -.03em; }
+        .brand p { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 15px; line-height: 1.3; color: var(--soft); }
+        .beta { position: relative; padding: 1px 8px 0; border-radius: 7px; background: var(--tight); color: var(--on-tight); font-size: 13px; line-height: 20px; font-weight: 600; text-decoration: none; } .beta::after { content: ""; position: absolute; inset: -12px; }
+        @media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .brand img { filter: none; } } :root[data-theme=dark] .brand img { filter: none; }
+        .setup { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 10px; margin-top: 16px; }
+        .setup .lbl { font-size: 14px; font-weight: 400; color: var(--soft); padding-left: 2px; margin-bottom: 4px; }
+        .boat { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px 0 16px; border-radius: 14px; background: var(--fill); font-weight: 550; white-space: nowrap; }
+        .boat svg { width: 16px; height: 16px; opacity: .6; }
+
+        .weekbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 8px 0 16px; }
+        .range { position: relative; border-radius: 8px; } .range:focus-within { outline: 2px solid var(--open); outline-offset: 4px; }
+        .range h2 { white-space: nowrap; font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: -.03em; display: flex; align-items: center; gap: 6px; }
+        .range svg { opacity: .5; }
+        .range input { position: absolute; inset: -10px 0; width: 100%; height: calc(100% + 20px); opacity: 0; cursor: pointer; }
+        .range input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+        .arrows { display: flex; } .arrows button { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; } .arrows button:disabled { opacity: .25; cursor: default; }
+        /* Now: about this minute, not the week shown, so it sits above the dates. */
+        #nowLine { display: flex; align-items: center; gap: 9px; min-height: 46px; margin: 14px 16px 0; padding: 0 14px; border-radius: 14px; background: var(--fill); white-space: nowrap; }
+        #nowLine i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--soft); } #nowLine b { font-weight: 600; } #nowLine .g { margin-left: auto; }
+        #nowLine.safe { background: var(--now-safe); } #nowLine.safe i { background: var(--open); } #nowLine.caution { background: var(--now-tight); } #nowLine.caution i { background: var(--tight); } #nowLine.danger { background: var(--now-shut); } #nowLine.danger i { background: var(--bad); }
+        @media (max-width: 374px) { #nowLine { font-size: 15px; gap: 7px; padding: 0 12px; } }
+
+        /* ---- the week ---- */
+        .cal { --h: clamp(270px, 40vh, 330px); position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 12px 10px 0; touch-action: pan-y; }
+        .day { position: relative; display: block; padding: 0 2px; }
+        .day .hd { display: grid; justify-items: center; font-size: 13px; line-height: 1.2; color: var(--soft); }
+        .day .hd b { display: grid; place-items: center; width: 34px; height: 34px; margin: 3px 0 7px; border-radius: 50%; font-size: 17px; font-weight: 550; color: var(--ink); letter-spacing: -.02em; }
+        .day.today .hd { color: var(--link); font-weight: 600; } 
+        .day[aria-pressed=true] .hd b { background: var(--ink); color: var(--bg); }
+        .day .col { position: relative; display: block; height: var(--h); }
+        .shade, .blk, .seg, .lab, .hour, .nowmark { position: absolute; display: block; }
+        .shade { left: -2px; right: -2px; background: var(--night); }
+        .blk { left: 0; right: 0; border-radius: 7px; overflow: hidden; background: var(--tight); }
+        .blk.up { border-top-left-radius: 0; border-top-right-radius: 0; } .blk.down { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+        .seg { left: 0; right: 0; background: var(--open); }
+        .veil { position: absolute; left: 0; right: 0; background: var(--night); opacity: var(--dim); pointer-events: none; }
+        .lab { left: 0; right: 0; text-align: center; font-size: 13px; line-height: 16px; font-weight: 550; letter-spacing: -.02em; color: var(--on-open); pointer-events: none; }
+        .lab.t { color: var(--on-tight); } .lab.n, .lab.o { color: var(--ink); }
+        /* The time being checked, drawn across all seven days. */
+        .blk.full { background: var(--open); } .blk.past { opacity: .4; } .lab.past { color: var(--ink); opacity: .7; }
+        .day[aria-pressed=true] .col::after { content: ""; position: absolute; inset: -3px -2px; border: 2px solid var(--ink); border-radius: 10px; pointer-events: none; }
+        .nowmark { left: -2px; right: -2px; height: 2px; margin-top: -1px; background: var(--ink); z-index: 2; } .nowmark::before { content: ""; position: absolute; left: 0; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: inherit; }
+        .key { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 10px 16px 14px; font-size: 14px; color: var(--soft); }
+        .key span { display: flex; align-items: center; gap: 6px; } .key i { width: 12px; height: 12px; border-radius: 3.5px; background: var(--open); } .key .k2 { background: var(--tight); } .key .k3 { background: var(--night); box-shadow: inset 0 0 0 1px var(--hair); }
+        .ask { margin: 16px; padding: 28px 20px; border-radius: 16px; background: var(--fill); } .ask h2 { font-size: 24px; letter-spacing: -.025em; line-height: 1.2; font-weight: 600; } .ask p { margin: 6px 0 16px; color: var(--soft); }
+        .cta { width: 100%; min-height: 50px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 550; }
+
+        /* ---- the day being planned: the one dark surface ---- */
+        .plan { background: var(--deck); color: var(--deck-ink); border-radius: 24px 24px 0 0; padding: 22px 0 20px; }
+        .plan :focus-visible { outline-color: var(--glow); }
+        .plan .in { padding: 0 16px; }
+        .plan h2 { font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -.028em; }
+        #summary { color: var(--deck-soft); margin-top: 2px; }
+        #summary strong { font-weight: 550; color: var(--deck-ink); }
+        .opens { list-style: none; margin: 14px 0 0; padding: 0 16px; border-radius: 16px; background: var(--deck2); }
+        .opens li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: baseline; padding: 11px 0 10px; } .opens li + li { border-top: 1px solid var(--deck-hair); }
+        .opens b { font-size: 25px; line-height: 1.2; font-weight: 450; letter-spacing: -.035em; white-space: nowrap; } .opens b small { font-size: 15px; letter-spacing: 0; color: var(--deck-soft); font-weight: 400; }
+        .opens .du { font-size: 16px; white-space: nowrap; } .opens .de { grid-column: 1 / -1; font-size: 14px; line-height: 1.4; color: var(--deck-soft); } .opens .tight { color: var(--amber); } .opens .gone { opacity: .55; }
+        .curve { position: relative; height: 190px; margin-top: 14px; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+        .curve > svg, .curve .pin { pointer-events: none; } .curve > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .curve text { font: 450 13px Geist, -apple-system, sans-serif; fill: var(--deck-soft); }
+        .curve .halo { paint-order: stroke; stroke: var(--deck); stroke-width: 4px; stroke-linejoin: round; } .curve .need { fill: var(--deck-ink); }
+        .pin { position: absolute; top: 0; bottom: 24px; width: 2px; margin-left: -1px; background: var(--deck-ink); outline: 0 !important; }
+        .pin span { position: absolute; top: 0; padding: 2px 9px 1px; font-size: 13px; line-height: 20px; font-weight: 600; background: var(--deck-ink); color: var(--deck); }
+        .pin span { left: 0; transform: translateX(-50%); border-radius: 7px; }
+        .pin i { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; background: var(--deck-ink); border: 5px solid var(--glow); box-shadow: 0 2px 6px rgb(0 0 0 / .4); transition: transform .15s; }
+        .pin.caution i { border-color: var(--amber); } .pin.danger i { border-color: var(--coral); } .pin.held i { transform: scale(1.3); } .pin:focus-visible i { box-shadow: 0 0 0 3px var(--deck), 0 0 0 6px var(--glow); }
+        .probe { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 8px; margin-top: 12px; min-height: 76px; }
+        .tset { position: relative; } .tset b { font-size: 32px; line-height: 1.2; font-weight: 450; letter-spacing: -.04em; } .tset:focus-within { outline: 2px solid var(--glow); outline-offset: 3px; border-radius: 6px; }
+        .tset input { position: absolute; inset: -12px 0; width: 100%; height: calc(100% + 24px); opacity: 0; cursor: pointer; } .tset input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; }
+        .steps { display: flex; margin-right: -10px; } .steps button { width: 44px; height: 44px; display: grid; place-items: center; }
+        #verdict { grid-column: 1 / -1; color: var(--deck-soft); } #verdict strong { font-weight: 550; color: var(--glow); } #verdict.caution strong { color: var(--amber); } #verdict.danger strong { color: var(--coral); } #verdict strong svg { width: 18px; height: 18px; stroke-width: 2.6; vertical-align: -3px; margin-right: 5px; } .probe.idle { display: block; min-height: 0; }
+
+        .more { padding: 4px 16px calc(28px + env(safe-area-inset-bottom, 0px)); }
+        details { border-bottom: 1px solid var(--hair); } summary { padding: 16px 0; font-weight: 550; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; } summary::-webkit-details-marker { display: none; }
+        summary svg { transition: transform .2s; opacity: .6; } details[open] summary svg { transform: rotate(180deg); }
+        summary .sub { color: var(--soft); font-weight: 400; margin-left: 6px; }
+        table { width: 100%; max-width: 440px; border-collapse: collapse; } th { padding: 0 0 6px; text-align: left; font-size: 14px; font-weight: 400; color: var(--soft); } td { padding: 9px 0; border-top: 1px solid var(--hair); font-size: 17px; } td:first-child { font-weight: 550; } th:last-child, td:last-child { text-align: right; }
+        details .src { font-size: 14px; margin: 8px 0 16px; }
+        details h3 { font-size: 16px; font-weight: 600; margin-top: 14px; } details p { max-width: 65ch; color: var(--soft); margin-top: 2px; } .txt { min-height: 48px; font-weight: 550; color: var(--link); }
+        .note { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: var(--fill); font-size: 15px; line-height: 1.45; scroll-margin: 24px; } .note b { font-weight: 600; }
+        .foot { display: flex; justify-content: space-between; padding-top: 6px; font-size: 14px; color: var(--soft); } .foot > * { padding: 10px 0; }
+        .error { margin: 12px 16px; padding: 14px 16px; border-radius: 12px; background: var(--fill); } .error b { color: var(--bad); } .error button { min-height: 44px; margin-right: 18px; font-weight: 550; color: var(--link); }
+        .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 8px); padding: 10px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); box-shadow: 0 8px 24px rgb(0 0 0 / .3); opacity: 0; pointer-events: none; transition: .2s; font-weight: 500; z-index: 5; } .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+        dialog { width: 100%; max-width: 440px; margin: auto auto 0; border: 0; padding: 24px 20px calc(20px + env(safe-area-inset-bottom, 0px)); background: var(--bg); color: var(--ink); border-radius: 24px 24px 0 0; max-height: 94dvh; overflow-y: auto; }
+        dialog::backdrop { background: rgb(3 16 21 / .55); } dialog[open] { animation: up .22s cubic-bezier(.2, .8, .2, 1); } @keyframes up { from { transform: translateY(28px); opacity: 0; } }
+        dialog h2 { font-size: 24px; font-weight: 600; letter-spacing: -.028em; }
+        .field { margin-top: 18px; } .field label, .lbl { display: block; font-weight: 550; } .field p { font-size: 14px; color: var(--soft); margin-top: 6px; }
+        .stepper { display: grid; grid-template-columns: 56px 1fr 56px; margin-top: 6px; padding: 4px; border-radius: 14px; background: var(--fill); }
+        .stepper button { height: 50px; display: grid; place-items: center; border-radius: 10px; background: var(--bg); box-shadow: 0 1px 2px rgb(12 34 41 / .12); }
+        .num { display: flex; align-items: baseline; justify-content: center; } .num input { width: 3.1em; height: 50px; padding: 0; border: 0; border-radius: 8px; background: none; text-align: right; font-size: 28px; font-weight: 450; letter-spacing: -.03em; appearance: textfield; -moz-appearance: textfield; } .num input::-webkit-inner-spin-button { -webkit-appearance: none; } .num span { padding: 0 1em 0 6px; color: var(--soft); }
+        .spans { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--fill); } .spans button { min-height: 44px; font-size: 15px; white-space: nowrap; border-radius: 10px; color: var(--soft); font-weight: 500; } .spans button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+        #limitLine { min-height: 42px; margin-bottom: 14px; }
+
+        .hours { display: none; }
+        /* Tablets and phones on their side: one column, held to a readable width. */
+        @media (min-width: 600px) and (max-width: 899px) {
+            .page { max-width: 680px; margin: 0 auto; } .plan { border-radius: 24px; margin: 0 16px; } .setup { grid-template-columns: auto minmax(0, 340px); justify-content: start; }
+            .cal { --h: 340px; } .day { padding: 0 4px; } .shade, .nowmark { left: -4px; right: -4px; }
         }
-        .error-panel .title { font-size: 15px; font-weight: 700; }
-        .error-panel .body { font-size: 13px; line-height: 1.5; }
-        .error-panel .actions { display: flex; gap: 8px; }
-        .error-panel button {
-            padding: 10px 14px;
-            border-radius: 10px;
-            background: rgba(255,255,255,0.18);
-            color: var(--danger-ink);
-            font-size: 13px;
-            font-weight: 600;
+        /* Desktop: settings in the header, the week on the left, the day on the right. */
+        @media (min-width: 900px) {
+            .page { max-width: 1320px; margin: 0 auto; padding: 0 32px 40px; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(390px, 1fr); gap: 0 40px; align-items: start; }
+            .top { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 24px 0 20px; } .brand { gap: 18px; } .brand img { height: 68px; } .brand h1 { font-size: 34px; } .brand p { font-size: 16px; }
+            .setup { margin: 0; grid-template-columns: auto 290px; } .spans button:hover:not([aria-pressed=true]), .boat:hover { color: var(--ink); } .boat:hover { background: var(--hair); }
+            #nowLine { margin: 0; } .weekbar { padding-left: 0; } .range h2 { font-size: 28px; } .arrows button:hover:not(:disabled) { background: var(--fill); }
+            .cal { --h: clamp(360px, calc(100vh - 420px), 640px); padding: 16px 0 0 48px; } .day { padding: 0 4px; } .shade, .nowmark { left: -4px; right: -4px; } .lab { font-size: 14px; }
+            .day:hover .hd b { background: var(--fill); } .day[aria-pressed=true]:hover .hd b { background: var(--ink); } .day:hover:not([aria-pressed=true]) .col::after { content: ""; position: absolute; inset: -3px -2px; border: 2px solid var(--hair); border-radius: 10px; }
+            .hours { display: block; position: absolute; left: 0; width: 44px; bottom: 0; height: var(--h); font-size: 13px; color: var(--soft); } .hours span { position: absolute; transform: translateY(-50%); }
+            .key { padding: 14px 0 0 48px; } .plan { border-radius: 24px; padding: 22px 0 20px; } .plan .in { padding: 0 24px; } .curve { height: 220px; }
+            .page { grid-template-rows: auto auto auto 1fr auto; } main { grid-row: 2 / span 3; grid-column: 1; } .planwrap { grid-row: 2; grid-column: 2; margin-bottom: 8px; }
+            .more { display: contents; } .more details { grid-column: 2; margin: 0 24px; } #linz { grid-row: 3; } #caveats { grid-row: 4; border: 0; align-self: start; } .more footer { grid-column: 1 / -1; grid-row: 5; } .note { margin-top: 28px; }
+            dialog { margin: auto; border-radius: 24px; padding: 28px; } .error { margin: 12px 0; } .ask { margin: 20px 0; }
+            .steps button:hover { background: rgb(255 255 255 / .1); border-radius: 50%; }
         }
-
-        .toast {
-            position: fixed;
-            left: 50%;
-            bottom: 24px;
-            transform: translateX(-50%) translateY(140%);
-            background: var(--navy);
-            color: var(--paper);
-            padding: 12px 18px;
-            border-radius: 999px;
-            font-size: 13px;
-            font-weight: 600;
-            box-shadow: 0 10px 30px rgba(10,22,40,0.28);
-            transition: transform 0.25s ease, visibility 0.25s;
-            z-index: 40;
-            max-width: calc(100vw - 32px);
-            visibility: hidden;
-            pointer-events: none;
-        }
-        .toast.show { transform: translateX(-50%) translateY(0); visibility: visible; }
-
-        .busy { opacity: 0.55; transition: opacity 0.15s; }
-
-        /* Elements that belong to the wide layout only. */
-        .masthead-aside, .main-head, .week, .wide-pair, .rail-limits, .legend.wide { display: none; }
-        .result-figure.when, .result-strip-pill { display: none; }
-
-        /* ------------------------------------------------------------- desktop
-
-           One layout at two widths. The setup panel becomes the left rail, the
-           day list gives way to a week grid on a clock, and picking a day drops
-           its curve underneath. Nothing moves behind an accordion.
-           ------------------------------------------------------------------ */
-        @media (min-width: 1000px) {
-            body { padding: 0; }
-
-            .shell {
-                max-width: 1180px;
-                display: grid;
-                grid-template-columns: 340px minmax(0, 1fr);
-                grid-template-areas: "head head" "rail main";
-                align-items: start;
-                /* The rail panel is sticky, so its column is painted here instead;
-                   otherwise the navy stops wherever the panel happens to end. */
-                background: linear-gradient(to right, var(--navy) 0 340px, transparent 340px);
-            }
-
-            .masthead {
-                grid-area: head;
-                flex-direction: row;
-                justify-content: space-between;
-                align-items: flex-start;
-                gap: 28px;
-                padding: 26px 28px 28px;
-            }
-            .masthead > .masthead-rule,
-            .masthead > .gap-now { display: none; }
-            .masthead-top { flex: 0 1 auto; align-items: center; gap: 12px; }
-            .masthead-logo { height: 42px; }
-            .masthead-names { flex: 0 1 auto; }
-            .masthead-title { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
-            .beta-tag { font-size: 14px; }
-            .masthead-where { font-size: 16px; }
-            .masthead-info { display: none; }
-            .masthead-blurb { max-width: 640px; font-size: 15px; line-height: 1.6; }
-
-            /* The blurb has to sit under the title, not beside the pills. */
-            .masthead {
-                display: grid;
-                grid-template-columns: minmax(0, 1fr) auto;
-                grid-template-areas: "title aside" "blurb aside";
-                row-gap: 12px;
-            }
-            .masthead-top { grid-area: title; }
-            .masthead-blurb { grid-area: blurb; }
-            .masthead-aside {
-                grid-area: aside;
-                display: flex;
-                flex-direction: column;
-                gap: 10px;
-                align-items: flex-end;
-            }
-            .pills { display: flex; gap: 8px; align-items: center; }
-            .pill {
-                padding: 7px 12px;
-                border-radius: 999px;
-                background: rgba(255,255,255,0.08);
-                font-size: 13px;
-                color: var(--on-navy-84);
-                white-space: nowrap;
-            }
-            .pill.outline { background: none; border: 1px solid rgba(255,255,255,0.22); color: var(--paper); font-weight: 600; }
-            .aside-links { display: flex; gap: 16px; font-size: 13px; }
-            .aside-links a { color: var(--on-navy-84); }
-
-            /* ------------------------------------------------------------ rail */
-
-            .setup {
-                grid-area: rail;
-                position: sticky;
-                top: 0;
-                margin: 0;
-                border-radius: 0;
-                background: var(--navy);
-                color: var(--paper);
-                padding: 24px;
-                gap: 20px;
-                min-height: calc(100vh - 160px);
-            }
-            .setup .label { color: var(--on-navy-72); }
-            .setup .help, .setup .field-note { color: var(--on-navy); }
-            .setup .inset { background: rgba(255,255,255,0.07); }
-            .setup .inset-btn { background: rgba(255,255,255,0.08); color: var(--paper); }
-            .setup .inset-btn.wide { color: var(--on-navy-84); }
-            .setup .inset-readout .secondary { color: var(--on-navy); }
-            .setup .segmented { background: rgba(255,255,255,0.07); }
-            .setup .segmented button { color: var(--on-navy-84); }
-            .setup .segmented button[aria-pressed="true"] { background: var(--paper); color: var(--navy); }
-            .setup .chips button { background: rgba(255,255,255,0.07); color: var(--on-navy-84); }
-            .setup .chips button[aria-pressed="true"] { background: var(--paper); color: var(--navy); }
-            .setup .inset-readout.figure { font-size: 26px; }
-            .setup .inset-readout .primary { font-size: 15px; white-space: nowrap; }
-            .setup .inset-readout .secondary { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-            .setup .inset-btn { width: 32px; height: 40px; }
-            .setup .inset-btn.step { width: 48px; height: 44px; font-size: 22px; }
-            .setup .segmented button { height: 44px; }
-
-            .rail-limits {
-                display: block;
-                margin-top: auto;
-                padding: 14px 16px;
-                border-radius: 16px;
-                background: rgba(255,255,255,0.07);
-                font-size: 14px;
-                line-height: 1.5;
-                color: var(--on-navy-84);
-            }
-            .rail-limits b { font-weight: 700; }
-            .rail-limits .t-safe { color: var(--safe); }
-            .rail-limits .t-caution { color: var(--caution); }
-
-            /* ------------------------------------------------------------ main */
-
-            .main {
-                grid-area: main;
-                padding: 26px 28px 0;
-                display: flex;
-                flex-direction: column;
-                gap: 18px;
-                min-width: 0;
-            }
-
-            .main-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
-            .main-title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
-            .legend.wide { display: flex; gap: 16px; padding: 6px 0 0; font-size: 14px; color: var(--muted-48); }
-            .ranges { display: flex; gap: 8px; flex: 0 0 auto; }
-            .ranges button {
-                padding: 10px 14px;
-                border-radius: 12px;
-                background: var(--card);
-                font-size: 14px;
-                color: var(--muted-45);
-            }
-            .ranges button[aria-pressed="true"] { font-weight: 600; color: var(--navy); }
-
-            .result-wrap, .provenance, .best, .caveats, .picked { margin: 0; }
-            /* The rail states the limits here, so the tail holds only the next
-               passage - and nothing at all most of the time. Collapsing it keeps
-               the column's rhythm instead of reserving a gap for a hidden line. */
-            .result-tail { display: contents; }
-            .error-panel { margin: 0; }
-            .days { display: none; }
-
-            /* The same boundary the narrow layout has. Without it the week grid
-               ran straight on from a picked date's detail with nothing to say the
-               subject had changed - and with no heading at all. */
-            .days-head {
-                margin: 14px 0 0;
-                padding-top: 30px;
-                border-top: 2px solid var(--border);
-            }
-            .days-title { font-size: 20px; }
-
-            /* The result becomes a strip: figures on one line, detail beneath. */
-            .result { padding: 18px 22px; }
-            .result-head { display: none; }
-            /* Wraps rather than pushing the status pill off the edge at the
-               narrow end of the wide layout. */
-            .result-figures { align-items: center; gap: 14px 28px; flex-wrap: wrap; }
-            .result-figure { flex: 0 0 auto; }
-            .result-figure .value { font-size: 38px; }
-            .result-figure .caption {
-                font-size: 12px;
-                font-weight: 600;
-                letter-spacing: 0.14em;
-                text-transform: uppercase;
-                order: -1;
-            }
-            .result-figure.when { display: flex; white-space: nowrap; }
-            .result-strip-pill {
-                display: inline-block;
-                align-self: center;
-                font-size: 13px; font-weight: 700;
-                letter-spacing: 0.14em; text-transform: uppercase;
-                padding: 5px 12px; border-radius: 999px;
-                background: rgba(8,36,15,0.14);
-                margin-left: auto;
-            }
-            .result.danger .result-strip-pill { background: rgba(255,255,255,0.20); }
-            /* The date is the identity of the answer, not a caption on it: with a
-               date picked, the first thing to check is that the verdict is for the
-               day you asked about. At 14px regular beside a 38px figure it was
-               read past. Date and time now carry the same weight. */
-            .result-figure.when .value { font-size: 22px; font-weight: 700; }
-            .result-figure.when .caption {
-                font-size: 17px;
-                font-weight: 700;
-                letter-spacing: -0.01em;
-                text-transform: none;
-                order: 1;
-            }
-            .result-divide { align-self: stretch; min-height: 56px; }
-            .result-strip-pill { margin-left: auto; }
-            .result-detail { display: flex; gap: 24px; flex-wrap: wrap; font-size: 14px; }
-            .result-detail .clause { display: inline; }
-
-            .limits { display: none; }
-
-            /* ------------------------------------------------------- week grid */
-
-            .week {
-                display: flex;
-                flex-direction: column;
-                background: var(--card);
-                border-radius: 18px;
-                padding: 18px 20px;
-            }
-            .week-scale {
-                display: flex;
-                justify-content: space-between;
-                padding-left: 120px;
-                padding-bottom: 6px;
-                font-size: 12px;
-                color: var(--muted-55);
-            }
-            .week-row {
-                display: flex;
-                align-items: center;
-                gap: 14px;
-                padding: 8px 0;
-                border-top: 1px solid var(--app-bg);
-                width: 100%;
-                text-align: left;
-            }
-            .week-row .name { width: 106px; flex: 0 0 auto; font-size: 15px; font-weight: 600; }
-            .week-row.today .name { font-weight: 700; }
-            .week-track {
-                flex: 1;
-                height: 38px;
-                border-radius: 9px;
-                background: var(--app-bg);
-                position: relative;
-                overflow: hidden;
-                min-width: 0;
-            }
-            .week-band { position: absolute; top: 0; bottom: 0; background: var(--caution); }
-            .week-band.core { background: var(--safe); }
-            /* A lapped tail is hatched at its head, so it reads as running in from
-               the previous row rather than opening at midnight. */
-            .week-band.lap {
-                background: repeating-linear-gradient(
-                    115deg, var(--caution) 0 7px, var(--caution-soft) 7px 14px);
-            }
-            .week-band-label {
-                position: absolute; top: 0; bottom: 0;
-                display: flex; align-items: center; justify-content: center;
-                font-size: 12px; font-weight: 700;
-                color: var(--caution-ink);
-                font-variant-numeric: tabular-nums;
-                pointer-events: none;
-                white-space: nowrap;
-                overflow: hidden;
-            }
-            .week-now { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--navy); }
-            .week-empty { position: absolute; inset: 0; display: flex; align-items: center; padding-left: 12px; font-size: 12.5px; color: var(--muted-55); }
-            .week-row[aria-pressed="true"] .week-track { outline: 2px solid var(--navy); outline-offset: 1px; }
-
-            /* --------------------------------------------------- curve + best */
-
-            .wide-pair { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
-            .day-card {
-                background: var(--card);
-                border-radius: 18px;
-                padding: 4px 4px 8px;
-                min-width: 0;
-            }
-            .day-card:empty { display: none; }
-            .day-card .day-detail { margin: 0 20px; padding: 18px 0 20px; border-top: 0; }
-            .day-card { padding: 6px 0 10px; }
-            .day-card .detail-actions { display: none; }
-            .best { align-self: start; }
-
-            .site-footer { padding: 18px 0 26px; }
-        }
-
-        @media (min-width: 1000px) and (max-width: 1180px) {
-            .shell { max-width: 100%; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            * { transition: none !important; animation: none !important; }
-        }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     </style>
 </head>
 <body>
-    <div class="shell">
+<div class="page">
+    <header class="top">
+        <div class="brand"><img src="logo.png" alt=""><div><h1>Tamaki Drive Bridge</h1><p>Outboard Boating Club <a class="beta" href="#beta" aria-label="Beta tool: read the disclaimer">Beta*</a></p></div></div>
+        <div class="setup"><div><span class="lbl" id="boatLbl">Boat height</span><button type="button" class="boat" id="boatBtn" aria-haspopup="dialog" aria-labelledby="boatLbl boatText"><span id="boatText">Add</span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button></div>
+            <div><span class="lbl" id="spanLbl">Bridge span</span><div class="spans" id="spanGroup" role="group" aria-labelledby="spanLbl"></div></div></div>
+    </header>
 
-        <header class="masthead">
-            <div class="masthead-top">
-                <img class="masthead-logo" src="logo.png" alt="Outboard Boating Club">
-                <div class="masthead-names">
-                    <span class="masthead-title">Bridge Clearance <a class="beta-tag" href="#caveats">(BETA)&#42;</a></span>
-                    <span class="masthead-where">Tamaki Drive &middot; Outboard Boating Club</span>
-                </div>
-                <a class="masthead-info" href="#caveats" aria-label="How this works, and its limits">i</a>
-            </div>
-
-            <div class="masthead-aside">
-                <div class="pills">
-                    <span class="pill" id="pillSource">LINZ data</span>
-                    <span class="pill" id="pillOffline">Offline copy saved</span>
-                    <button type="button" class="pill outline" id="refreshBtnWide">Refresh</button>
-                </div>
-                <div class="aside-links">
-                    <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC bridge gap table (PDF)</a>
-                    <a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a>
-                </div>
-            </div>
-
-            <p class="masthead-blurb">Safe passage times under the Tamaki Drive bridge using LINZ tide
-                predictions and your boat's height above the waterline. Use at your own caution &mdash;
-                <a href="#caveats" style="color: inherit;">read the conditions</a>.</p>
-
-            <div class="masthead-rule"></div>
-
-            <div class="gap-now">
-                <span class="label">Current bridge gap</span>
-                <span class="gap-now-figure num" id="gapNowFigure">&mdash;</span>
-                <span class="gap-now-when" id="gapNowWhen">Loading tide data&hellip;</span>
-            </div>
-        </header>
-
-        <section class="setup" aria-label="Your passage">
-            <div class="row">
-                <div class="field">
-                    <span class="label" id="dateLabel">Date</span>
-                    <div class="inset">
-                        <button type="button" class="inset-btn" id="datePrev" aria-label="Previous day">&lsaquo;</button>
-                        <div class="picker-wrap">
-                            <span class="inset-readout">
-                                <span class="primary" id="dateReadout">&mdash;</span>
-                                <span class="secondary" id="dateRelative">&nbsp;</span>
-                            </span>
-                            <input type="date" id="tideDate" aria-labelledby="dateLabel">
-                        </div>
-                        <button type="button" class="inset-btn" id="dateNext" aria-label="Next day">&rsaquo;</button>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <span class="label" id="timeLabel">Time</span>
-                    <div class="inset">
-                        <div class="picker-wrap">
-                            <span class="inset-readout">
-                                <span class="primary num" id="timeReadout">&mdash;</span>
-                                <span class="secondary">Departure</span>
-                            </span>
-                            <input type="time" id="preferredTime" aria-labelledby="timeLabel">
-                        </div>
-                        <button type="button" class="inset-btn wide" id="nowBtn">Now</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="field">
-                <span class="label" id="spanLabel">Select bridge span</span>
-                <div class="segmented" role="group" aria-labelledby="spanLabel" id="spanGroup"></div>
-            </div>
-
-            <div class="field">
-                <span class="label" id="marginLabel">Safety margin</span>
-                <div class="inset">
-                    <button type="button" class="inset-btn step" data-step="margin" data-delta="-1" aria-label="Less safety margin">&minus;</button>
-                    <span class="inset-readout figure num" id="marginReadout" role="status" aria-labelledby="marginLabel">0.50<span class="unit"> m</span></span>
-                    <button type="button" class="inset-btn step" data-step="margin" data-delta="1" aria-label="More safety margin">+</button>
-                </div>
-                <div class="chips" id="marginChips"></div>
-                <p class="help">Clearance you want left above the boat. Steps of 0.05&nbsp;m; set 0 to
-                    see the bare gap. Set less than 0.50&nbsp;m and anything under 0.50&nbsp;m of
-                    clearance still reads as <b>caution</b> rather than safe &mdash;
-                    <a href="#caveats">why</a>.</p>
-            </div>
-
-            <div class="field">
-                <div class="field-head">
-                    <span class="label" id="boatLabel">Boat height</span>
-                    <span class="field-note">saved on this device</span>
-                </div>
-                <div class="inset">
-                    <button type="button" class="inset-btn step" data-step="boat" data-delta="-1" aria-label="Lower boat height">&minus;</button>
-                    <span class="inset-readout figure num" id="boatReadout" role="status" aria-labelledby="boatLabel">&mdash;</span>
-                    <button type="button" class="inset-btn step" data-step="boat" data-delta="1" aria-label="Raise boat height">+</button>
-                </div>
-                <p class="help">Waterline to your highest point &mdash; mast, aerial, radar &mdash; with the boat
-                    unladen. Remembered next visit.</p>
-            </div>
-
-            <!-- Shown only in the desktop rail, where the design puts the derived
-                 limits beside the inputs they come from. -->
-            <div class="rail-limits" id="railLimits"></div>
-        </section>
-
-        <div class="main">
-
-        <div class="main-head">
-            <div>
-                <h1 class="main-title" id="mainTitle">Passage windows</h1>
-                <div class="legend wide" id="legendWide"></div>
-            </div>
-            <div class="ranges">
-                <button type="button" data-range="week" aria-pressed="true">This week</button>
-                <button type="button" data-range="fortnight" aria-pressed="false">Next 14 days</button>
-                <button type="button" data-range="pick">Pick a date</button>
-            </div>
+    <main>
+        <p id="nowLine">Loading tides&hellip;</p>
+        <div class="weekbar">
+            <div class="range"><h2><span id="rangeText">&nbsp;</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></h2><input type="date" id="tideDate" aria-label="Jump to a date"></div>
+            <div class="arrows"><button type="button" id="weekPrev" aria-label="Earlier week"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="weekNext" aria-label="Later week"><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
         </div>
+        <div class="error hidden" id="errorPanel" role="alert"><b>Tide data did not load</b><div id="errorBody"></div><button type="button" id="errorRetry">Try again</button><button type="button" id="errorCached" class="hidden">Use saved data</button></div>
+        <div class="cal" id="cal" role="group" aria-label="Days and bridge openings"></div>
+        <div class="key hidden" id="key"></div>
+        <section class="ask hidden" id="ask"><h2>How tall is your boat?</h2><p>Add its height above the water to see when it fits under the bridge.</p><button type="button" class="cta" id="askBtn">Enter boat height</button></section>
+    </main>
 
-        <div class="error-panel hidden" id="errorPanel" role="alert">
-            <span class="title">Tide data unavailable</span>
-            <span class="body" id="errorBody"></span>
-            <div class="actions">
-                <button type="button" id="errorRetry">Try again</button>
-                <button type="button" id="errorCached" class="hidden">Use cached data</button>
-            </div>
-        </div>
+    <div class="planwrap"><section class="plan hidden" id="plan" aria-labelledby="dayTitle">
+        <div class="in"><h2 id="dayTitle"></h2><p id="summary"></p>
+            <ul class="opens" id="opens"></ul></div>
+        <div class="curve" id="curve"><svg aria-hidden="true"></svg>
+            <div class="pin hidden" id="pin" role="slider" tabindex="0" aria-label="Time to check" aria-valuemin="0" aria-valuemax="1430"><span></span><i></i></div></div>
+        <div class="in"><div class="probe" id="probe"><span class="tset"><b id="probeTime"></b><input type="time" id="timeInput" step="600" aria-label="Time to check"></span><span class="steps"><button type="button" data-by="-10" aria-label="10 minutes earlier"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button type="button" data-by="10" aria-label="10 minutes later"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button><button type="button" id="probeClear" aria-label="Clear the time"><svg class="i" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
+                <div id="verdict" aria-live="polite"></div></div></div>
+    </section></div>
 
-        <section class="result-wrap" id="resultWrap" aria-live="polite"></section>
-
-        <!-- The day list only covers the next 7 or 14 days. A date picked beyond
-             it gets its detail here, directly under the verdict it belongs to:
-             anything between the two breaks the link a reader needs to make. -->
-        <section class="picked hidden" id="pickedDay"></section>
-
-        <!-- The verdict's qualifiers - the tide levels this passage turns on, and
-             where the next passage is when there is none now. They follow the day
-             they qualify. With no picked day above, they land under the verdict
-             exactly as before. -->
-        <section class="result-tail" id="resultTail"></section>
-
-        <section class="provenance" id="provenance">
-            <div>
-                <div class="who">LINZ tide predictions &middot; Auckland</div>
-                <div class="when" id="provenanceWhen">Loading&hellip;</div>
-            </div>
-            <button type="button" id="refreshBtn">Refresh</button>
-        </section>
-
-        <div class="days-head">
-            <h2 class="days-title" id="daysHeading">Next 7 days</h2>
-        </div>
-
-        <section class="days" id="days" aria-labelledby="daysHeading"></section>
-
-        <!-- The desktop week grid. Same windows as the day rows, laid on a clock. -->
-        <section class="week" id="week" aria-labelledby="daysHeading"></section>
-
-        <div class="wide-pair">
-            <section class="day-card" id="dayCard"></section>
-            <section class="best hidden" id="best"></section>
-        </div>
-
-        <section class="caveats" id="caveats">
-            <h2>&#42; Beta &mdash; conditions and caveats</h2>
-
-            <div>
-                <h3>Check the OBC table before passage</h3>
-                <p>This page is a convenience, not an authority. Always cross-check against the
-                    <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC
-                    Bridge Gap Calculation Chart</a> before you commit to a passage. Use at your own risk.</p>
-            </div>
-
-            <div>
-                <h3>How the tide height is worked out</h3>
-                <p>LINZ publishes four tide times a day, not a continuous curve. Every height between
-                    them is interpolated using the traditional maritime <b>Rule of Twelfths</b>: across the
-                    interval between one tide and the next, the water moves one twelfth of the range in
-                    the first sixth of the interval, then two, three, three, two and one. The OBC chart
-                    states that it uses the same method, and this page is checked against all 407 values
-                    of that chart.</p>
-                <p>The Rule of Twelfths is an approximation of a real tide, and it assumes a smooth
-                    interval between two published points. Treat any figure between the published tide
-                    times as an estimate, and the closer you are to the margin the more that matters.</p>
-            </div>
-
-            <div>
-                <h3>What the figures do and do not include</h3>
-                <p>The <b>gap</b> is the span height above chart datum less the predicted tide: 6.2&nbsp;m for
-                    the IN/OUT span, 6.5&nbsp;m for the HIGH span. <b>Spare</b> is that gap less your boat
-                    height and your safety margin. Nothing here accounts for your boat's trim, its load,
-                    or anything that moves in a swell.</p>
-                <p>A window is shown as <b>safe</b> where the boat has the clearance described below,
-                    <b>caution</b> where it fits with less, and <b>danger</b> where it does not fit at
-                    all.</p>
-            </div>
-
-            <div>
-                <h3>What &ldquo;safe&rdquo; means, and how your margin sets it</h3>
-                <p>Your margin is your decision, and the page does not add to it. A moment is called
-                    <b>safe</b> once the clearance above your boat reaches whichever is greater: the margin
-                    you set, or 0.50&nbsp;m.</p>
-                <p>So a 0.50&nbsp;m margin, or any larger one, has no caution band at all &mdash; if the boat
-                    fits by your margin, it is safe. A 0.30&nbsp;m margin fits at 0.30&nbsp;m of clearance
-                    and is safe at 0.50&nbsp;m, leaving 0.20&nbsp;m of caution between the two. A margin of
-                    0 fits at the bare gap and is safe at 0.50&nbsp;m.</p>
-                <p>The 0.50&nbsp;m floor exists because the tide figures are interpolated estimates, not
-                    measurements, and weather moves the water. It is a warning that you are close to the
-                    limit of what these numbers can tell you &mdash; not a second margin stacked on yours.</p>
-            </div>
-
-            <div>
-                <h3>Weather moves the water</h3>
-                <p>Predictions are astronomical. Barometric pressure, wind and storm surge routinely
-                    shift the real water level by a tenth of a metre or more, and a low pressure system
-                    raises it. Add margin in adverse conditions.</p>
-            </div>
-
-            <div>
-                <h3>Where the data comes from</h3>
-                <p>Tide predictions are published by
-                    <a href="https://www.linz.govt.nz/sea/tides/tide-predictions" target="_blank" rel="noopener">Land
-                    Information New Zealand</a> for the Port of Auckland. They ship with this page, so it
-                    works without a connection once loaded. Times are New Zealand local time, including
-                    daylight saving.</p>
-            </div>
-        </section>
-
-        <footer class="site-footer">
-            <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC gap table</a>
-            <a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a>
-            <span class="version" id="versionTag">v10.9</span>
-        </footer>
-
-        </div><!-- /.main -->
+    <div class="more">
+        <details id="linz" class="hidden"><summary><span>LINZ tide times <span class="sub" id="linzDay"></span></span><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <table><thead><tr><th scope="col">Time</th><th scope="col">Tide</th><th scope="col">Height</th></tr></thead><tbody id="linzRows"></tbody></table>
+            <p class="src">Port of Auckland, metres above chart datum, New Zealand time. <span id="linzFrom"></span>, not recalculated. Compare with the <a href="https://www.linz.govt.nz/sea/tides/tide-predictions" target="_blank" rel="noopener">LINZ tide tables</a>.</p></details>
+        <details id="caveats"><summary>How this works, and its limits<svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary>
+            <h3>The sum</h3><p>The gap is the span height above chart datum less the predicted tide. In/Out spans are 6.2&nbsp;m; the High span is 6.5&nbsp;m. You need your boat height plus your margin. If the gap is at least that, you fit.</p>
+            <h3>Clear and tight</h3><p>&ldquo;Clear&rdquo; means at least 0.50&nbsp;m above your boat, or your own margin if that is larger. If you set a margin under 0.50&nbsp;m, times that meet your margin but not 0.50&nbsp;m are marked &ldquo;tight&rdquo;. The two are never added together.</p>
+            <h3>Tide between high and low</h3><p>LINZ publishes the high and low tides only. Heights between them are estimated with the Rule of Twelfths, the method the OBC chart uses. The figures match all 407 values on that chart. Times are checked every 10 minutes, and the times shown are the first and last at which you fit.</p>
+            <h3>What is not included</h3><p>Low air pressure, wind and storm surge can move the water by 0.1&nbsp;m or more. Nor does this allow for swell, wash, or your boat&rsquo;s load and trim. Add margin in poor conditions. This is an aid, not an authority: use it at your own risk.</p>
+            <h3>Day and night</h3><p>Every opening is shown, light or dark. Most days have two. Sunrise and sunset are calculated for the bridge, to within a few minutes.</p>
+            <h3>Tide data</h3><p>Predictions for Auckland come from <a href="https://www.linz.govt.nz/sea/tides/tide-predictions" target="_blank" rel="noopener">Land Information New Zealand</a>. Times are New Zealand time, including daylight saving. <span id="sourceText"></span></p>
+            <button type="button" class="txt" id="refreshBtn">Refresh tide data</button></details>
+        <footer><div class="note" id="beta"><b>* Beta tool. Use at your own risk.</b> Do not rely on it for a passage. Times come from predicted tides, not measured water. Weather can raise the level. Check the <a href="https://www.obc.co.nz/media/63141/outboard_boating_club_bridge_gap_calculation_chart.pdf" target="_blank" rel="noopener">OBC gap table</a> and the water itself before you go under.</div>
+            <div class="foot"><a href="https://www.google.com/maps?q=-36.85288211260062,174.80456444825913" target="_blank" rel="noopener">Bridge location</a><span class="version" id="versionTag">v11.0 beta</span></div></footer>
     </div>
+</div>
 
+    <dialog id="sheet" aria-labelledby="sheetTitle"><h2 id="sheetTitle">Your boat</h2>
+        <div class="field"><label for="boatInput">Height above the water</label>
+            <div class="stepper"><button type="button" data-step="boat" data-delta="-1" aria-label="Lower boat height"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><div class="num"><input id="boatInput" type="number" inputmode="decimal" min="0.05" max="15" step="any" placeholder="0.00"><span>m</span></div><button type="button" data-step="boat" data-delta="1" aria-label="Raise boat height"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>
+            <p>Waterline to the highest point, including aerials and radar, with the boat unladen.</p></div>
+        <div class="field"><label for="marginInput">Safety margin</label>
+            <div class="stepper"><button type="button" data-step="margin" data-delta="-1" aria-label="Less safety margin"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><div class="num"><input id="marginInput" type="number" inputmode="decimal" min="0" max="3" step="any"><span>m</span></div><button type="button" data-step="margin" data-delta="1" aria-label="More safety margin"><svg class="i" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div></div>
+        <div class="field"><p id="limitLine" aria-live="polite"></p></div>
+        <button type="button" class="cta" id="sheetDone">Done</button></dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script>
@@ -2511,1519 +1477,525 @@
         // UI LAYER
         // ============================================================
         //
-        // There is no submit button: every input change recalculates the limits,
-        // the result panel, the day rows and the header figure.
+        // A planner that reports outcomes and proposes nothing. The calendar shows
+        // every opening of the week, the day panel lists each one, and a time the
+        // skipper chooses is checked on all seven days at once. Openings in the
+        // dark count the same as openings in daylight: most days have two.
+        //
+        // Everything is drawn from the engine's 10-minute samples, each marked
+        // safe, caution or danger.
         //
         // Times throughout are the browser's local wall clock. Tide instants are
         // built from NZ wall-clock plus the NZ offset, and the 10-minute series is
         // generated over local midnight-to-midnight, so the page assumes a device
         // set to New Zealand time. That has always been the assumption here.
 
-        const MARGIN_STEP = 0.05;
-        const BOAT_STEP = 0.05;
-        // Bounds for the steppers. Nothing on this coast needs a 20 m margin, and a
-        // value that can climb without limit turns a stuck key into runaway numbers.
-        const MARGIN_MIN = 0, MARGIN_MAX = 3.00;
-        const BOAT_MIN = 0, BOAT_MAX = 15.00;
-
-        // Press-and-hold repeat: eases in from a controllable rate rather than
-        // opening at full speed, and gives up after MAX_HOLD_MS so no hold can run
-        // away even if the release is never delivered.
-        const REPEAT_START_MS = 180;
-        const REPEAT_FAST_MS = 70;
-        const REPEAT_RAMP_MS = 12;
-        const MAX_HOLD_MS = 6000;
-        const MARGIN_PRESETS = [0, 0.30, 0.50, 1.00];
-        const BOAT_DEFAULT = 3.50;
-        const WEEK_DAYS = 7;
-        const FORTNIGHT_DAYS = 14;
+        const BOAT_STEP = 0.05, BOAT_MAX = 15, MARGIN_MAX = 3, BOAT_DEFAULT = 3.50;
+        const TEN = 600000, HOUR = 3600000;
 
         const ui = {
-            date: null,          // selected day, local midnight
-            today: null,         // today, local midnight
-            time: { h: 12, m: 0 },
+            today: null,         // local midnight
+            weekStart: null,     // first day of the seven shown, always today + 7n
+            date: null,          // the day being read
+            check: null,         // minutes past midnight to check, or null
             margin: 0.50,
             boat: null,          // null until the skipper enters one
-            dayCount: WEEK_DAYS,
-            forecast: [],
-            forecastAll: [],
-            selectedDay: null,
-            selectedDays: [],     // the picked day plus a neighbour either side
-            expandedDate: null,
-            fetchedAt: null,
-            source: null,
-            stale: false,
-            busy: false
+            days: [],            // the week, plus a day either side
+            near: [],            // yesterday to a week out, for the "right now" line
+            source: null
         };
 
         const $ = id => document.getElementById(id);
+        const pad2 = n => String(n).padStart(2, '0');
+        const fmtTime = d => pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+        const fmtM = m => Math.abs(m).toFixed(2) + '\u00a0m';
+        const fmtDateValue = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+        const DAY3 = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+        const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        const startOfDay = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        const dayDelta = (a, b) => Math.round((startOfDay(a) - startOfDay(b)) / 86400000);
+        const icon = p => '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>';
+        const TICK = icon('M5 12.5l4.5 4.5L19 7.5'), CROSS = icon('M7 7l10 10M17 7L7 17'), BANG = icon('M12 6v7M12 17.5v.01');
 
-        // ------------------------------------------------------------ formatting
-
-        function pad2(n) { return String(n).padStart(2, '0'); }
-
-        function fmtTime(date) {
-            return pad2(date.getHours()) + ':' + pad2(date.getMinutes());
-        }
-
-        // Built by hand rather than through toLocaleDateString: en-NZ renders
-        // "Wed, 2 Sept", and the design calls for "Wed 2 Sep".
-        const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-        const WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-        const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-        function fmtDayShort(date) {
-            return WEEKDAYS[date.getDay()] + ' ' + date.getDate() + ' ' + MONTHS[date.getMonth()];
-        }
-
-        function fmtDayTiny(date) {
-            return WEEKDAYS[date.getDay()] + ' ' + date.getDate();
-        }
-
-        // A time, with the weekday attached when it falls on a different day from
-        // the moment it is being read against - a window closing at 00:30 must not
-        // look like one closing earlier the same evening. Beyond six days the
-        // weekday comes round again, so the date is added too: a passage running
-        // from Thursday to Thursday must not read as ending the day it began.
-        function fmtTimeWithDay(when, reference, withDate) {
-            const t = fmtTime(when);
-            const delta = dayDelta(when, reference);
-            if (delta === 0 && !withDate) return t;
-            const day = WEEKDAYS[when.getDay()];
-            return (withDate || Math.abs(delta) > 6)
-                ? t + ' ' + day + ' ' + when.getDate() + ' ' + MONTHS[when.getMonth()]
-                : t + ' ' + day;
-        }
-
-        // A window running more than a week has the same weekday at both ends, so
-        // its times are dated whatever day they are read against.
-        function spansPastAWeek(win) {
-            return dayDelta(win.end.time, win.start.time) > 6;
-        }
-
-        function fmtDateValue(date) {
-            return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
-        }
-
-        function fmtMetres(m, dp) {
-            return (m < 0 ? '−' : '') + Math.abs(m).toFixed(dp === undefined ? 2 : dp);
-        }
-
-        function fmtDuration(ms) {
-            const mins = Math.round(ms / 60000);
-            const h = Math.floor(mins / 60), m = mins % 60;
-            if (h === 0) return m + 'm';
-            return m === 0 ? h + 'h' : h + 'h ' + m + 'm';
-        }
-
-        function dayDelta(a, b) {
-            return Math.round((startOfDay(a) - startOfDay(b)) / 86400000);
-        }
-
-        function startOfDay(date) {
-            return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-        }
-
-        function relativeDayLabel(date) {
-            const delta = dayDelta(date, ui.today);
-            if (delta === 0) return 'Today';
-            if (delta === 1) return 'Tomorrow';
-            if (delta === -1) return 'Yesterday';
-            return WEEKDAYS_LONG[date.getDay()];
-        }
-
-        function escapeHtml(text) {
-            return String(text).replace(/[&<>"']/g, c => (
-                { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-            ));
+        function fmtSpan(ms) {
+            const m = Math.round(ms / 60000), h = Math.floor(m / 60);
+            return (h ? h + ' h' : '') + (h && m % 60 ? ' ' : '') + (m % 60 || !h ? m % 60 + ' min' : '');
         }
 
         // Today in NZ, as a local midnight. Matches the previous versions' helper.
         function nzToday() {
             const nz = new Date(new Date().toLocaleString('en-US', { timeZone: 'Pacific/Auckland' }));
-            return new Date(nz.getFullYear(), nz.getMonth(), nz.getDate());
+            return startOfDay(nz);
         }
 
-        // ------------------------------------------------------------ derivation
+        // ---------------------------------------------------------- derivation
 
-        function required() {
-            return ui.boat === null ? null : ui.boat + ui.margin;
-        }
-
-        // The tide levels the verdict turns on: at or below cautionTide the boat
-        // fits at all; at or below safeTide it clears the boat by safeCushion().
-        function tideLimits() {
-            const need = required();
-            if (need === null) return null;
-            return {
-                caution: selectedSpanClearance - need,
-                safe: selectedSpanClearance - need - safeSpareThreshold(ui.margin)
-            };
-        }
+        const required = () => ui.boat === null ? null : ui.boat + ui.margin;
+        const cautionPossible = () => ui.margin < SAFE_CUSHION_M;
+        const spanName = () => selectedSpanId === 'high' ? 'High span' : 'In/Out span';
+        const gapAt = height => selectedSpanClearance - height;
 
         function statusFor(spare) {
-            if (spare === null) return 'unknown';
             if (spare < 0) return 'danger';
             return spare >= safeSpareThreshold(ui.margin) ? 'safe' : 'caution';
         }
 
-        // A caution band exists only where the skipper asked for less clearance than
-        // the floor. At or above it there is nothing between fitting and safe.
-        function cautionPossible() {
-            return ui.margin < SAFE_CUSHION_M;
-        }
-
-        // The clearance above the bare boat that the page calls safe.
-        function safeCushion() {
-            return Math.max(ui.margin, SAFE_CUSHION_M);
-        }
-
-        const STATUS_WORD = { safe: 'Safe', caution: 'Caution', danger: 'Danger', unknown: '—' };
-
-        function selectedMoment() {
-            return new Date(ui.date.getFullYear(), ui.date.getMonth(), ui.date.getDate(), ui.time.h, ui.time.m, 0);
-        }
-
-        // Tide height at a moment, using the day's own tide points and its
-        // adjacent-day anchors, so moments before the first tide or after the last
-        // are interpolated rather than held flat.
+        // Tide height at any moment, from the day's own points and its neighbours'.
         function tideAtMoment(day, when) {
-            if (!day || day.unavailable || day.points.length === 0) return null;
+            if (!day || day.unavailable || !day.points.length) return null;
             prevDayLastPoint = day.prevAnchor;
             nextDayFirstPoint = day.nextAnchor;
-            const result = interpolateTideHeight(day.points, when);
-            if (!result || result.height === null || !Number.isFinite(result.height)) return null;
-            return result;
+            const r = interpolateTideHeight(day.points, when);
+            return r && Number.isFinite(r.height) ? r.height : null;
         }
 
-        function tideDirection(reading) {
-            if (!reading || !reading.interpolated) return '';
-            return reading.afterHeight > reading.beforeHeight ? 'rising' : 'falling';
+        function samplesOf(days) {
+            const out = [];
+            for (const day of days) if (!day.unavailable) for (const s of day.series)
+                out.push({ time: s.time, height: s.height, status: statusFor(gapAt(s.height) - required()) });
+            return out;
         }
 
-        // Samples are 10 minutes apart, so a window is reported from the first to
-        // the last moment we can assert the boat fits. The true edges lie somewhere
-        // in the ten minutes either side; reporting the inner bound is the
-        // conservative direction, and the only one the data supports.
-        function windowMinutes(win) {
-            return (win.end.time - win.start.time) / 60000;
-        }
-
-        // Everything covering any part of this day, a passage that opened on an
-        // earlier day included. A window is carried on the day it opens, so listing
-        // only those left a day sitting wholly inside a long passage with nothing to
-        // show - it read as closed when it was open end to end - and cost the last
-        // day of such a passage the hours it was open before its own window. One
-        // that runs in from an earlier day is drawn as a continuation rather than as
-        // something opening today, which is how the week grid has always drawn it.
-        function windowsToShow(day) {
-            if (!day || day.unavailable) return [];
-            const lap = lapCovering(day.date);
-            return lap ? [lap].concat(day.windows) : day.windows;
-        }
-
-        // True when this window opened before the day it is being shown on.
-        function isLapOn(win, date) {
-            return win.start.time < startOfDay(date);
-        }
-
-        function windowStatus(win) {
-            return win.hasSafeCore ? 'safe' : 'caution';
-        }
-
-        // The window that opened earlier and is still open during this day. A
-        // passage can cover whole days, and a day it covers carries no window of
-        // its own, so the search walks back past those empty days to the day the
-        // passage opened on - looking only at yesterday found nothing for the
-        // middle of a three-day passage.
-        function lapCovering(date) {
-            const all = contextDays(date);
-            const i = all.findIndex(d => dayDelta(d.date, date) === 0);
-            if (i <= 0) return null;
-
-            for (let j = i - 1; j >= 0; j--) {
-                const prev = all[j];
-                if (prev.unavailable) return null;
-                const last = prev.windows[prev.windows.length - 1];
-                if (!last) continue;
-                return dayDelta(last.end.time, date) >= 0 ? last : null;
+        // Runs of samples passing `test`, from first to last sample: the
+        // conservative bound. Reading runs, rather than a window's safeStart and
+        // safeEnd, matters with a small margin: a weak high tide can make the
+        // middle of a window tight, and "clear until" has to stop there.
+        function runs(samples, test) {
+            const out = [];
+            let run = null;
+            for (const s of samples) {
+                if (!test(s)) { run = null; continue; }
+                if (!run) out.push(run = { start: s.time, end: s.time });
+                run.end = s.time;
             }
-            return null;
+            return out;
         }
 
-        function findDay(date) {
-            return ui.forecast.find(d => dayDelta(d.date, date) === 0) || null;
+        const isSafe = s => s.status === 'safe', fits = s => s.status !== 'danger';
+        const dayOf = date => ui.days.find(d => dayDelta(d.date, date) === 0);
+
+        // Runs touching a day, with their bounds inside it. The last sample is
+        // 23:50, so a run reaching it is open to midnight.
+        function clip(list, date) {
+            const a = startOfDay(date), b = addDays(date, 1);
+            return list.filter(r => r.start < b && r.end >= a).map(r => ({
+                start: r.start, end: r.end,
+                from: r.start < a ? a : r.start,
+                to: r.end >= b - TEN ? b : r.end,
+                up: r.start < a, down: r.end >= b
+            }));
         }
 
-        // The loaded run of days a date belongs to: the visible range, or the short
-        // run loaded around a date picked outside it. Both carry a day either side
-        // of the one being read, so a window lapping over midnight is findable.
-        function contextDays(date) {
-            return findDay(date) ? ui.forecastAll : ui.selectedDays;
+        // Sunrise and sunset at the bridge (NOAA's low-precision equations).
+        function sunTimes(date) {
+            const { lat, lng } = BridgeConfig.getCurrentBridge().coordinates, rad = Math.PI / 180;
+            const noon = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - lng / 15 * HOUR + 12 * HOUR;
+            const n = noon / 86400000 + 2440587.5 - 2451545;
+            const g = (357.529 + 0.98560028 * n) * rad, q = 280.459 + 0.98564736 * n;
+            const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad, e = 23.439 * rad;
+            const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / rad, dec = Math.asin(Math.sin(e) * Math.sin(L));
+            const eot = ((q - ra + 180) % 360 + 360) % 360 - 180;
+            const half = Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat * rad) * Math.sin(dec)) / (Math.cos(lat * rad) * Math.cos(dec))) / rad;
+            const mid = noon - eot / 15 * HOUR;
+            return { rise: new Date(mid - half / 15 * HOUR), set: new Date(mid + half / 15 * HOUR) };
         }
 
-        // The loaded day for the date now selected, or null when the day in hand is
-        // for some other date - which is what is left when a fetch for the selected
-        // date failed. Reading one day's tides for another date's moment would print
-        // a confident figure with nothing behind it, so nothing is printed instead.
-        // "Now" is a claim about the present, so it may only be made about the
-        // present. The same figure on any other date or time is the tide at that
-        // moment, and calling it "now" was simply false.
-        function momentIsNow(when) {
-            return Math.abs(when.getTime() - Date.now()) < 60000;
-        }
-
-        // True when the picked-day card is on screen: a date outside the visible
-        // list, with the boat height it needs to be filled in.
-        function pickedDayShown() {
-            const day = selectedDayLoaded();
-            return !!day && !findDay(day.date) && required() !== null;
-        }
-
-        function selectedDayLoaded() {
-            const day = ui.selectedDay;
-            return day && dayDelta(day.date, ui.date) === 0 ? day : null;
-        }
-
-        function windowContaining(day, when) {
-            if (!day) return null;
-            const own = day.windows.find(w => when >= w.start.time && when <= w.end.time);
-            if (own) return own;
-            // A window is carried on the day it opens, so a moment in the small
-            // hours has to look back a day to find the window it is still inside.
-            const lap = lapCovering(day.date);
-            return (lap && when >= lap.start.time && when <= lap.end.time) ? lap : null;
-        }
-
-        // The first window starting at or after `when`. Normally that is searched
-        // through the visible range, but a date picked outside it is not in that
-        // range at all, so for one of those the search runs over the days loaded
-        // around it - otherwise a far-off date always reported no passage.
-        function nextWindowAfter(when) {
-            const days = findDay(when)
-                ? ui.forecast
-                : ui.selectedDays.filter(d => dayDelta(d.date, when) >= 0);
-            for (const day of days) {
-                if (day.unavailable) continue;
-                // windowsToShow, not day.windows: a passage that opened on an
-                // earlier day and is still running is the next one to report.
-                for (const win of windowsToShow(day)) {
-                    if (win.end.time >= when) return { day, win };
-                }
-            }
-            return null;
-        }
-
-        // ------------------------------------------------------------- rendering
-
-        function renderHeader() {
-            const now = new Date();
-            const today = findDay(now);
-            const reading = tideAtMoment(today, now);
-
-            if (!reading) {
-                $('gapNowFigure').innerHTML = '&mdash;';
-                $('gapNowWhen').textContent = ui.busy ? 'Loading tide data…' : 'Tide data unavailable';
-                return;
-            }
-
-            const gap = selectedSpanClearance - reading.height;
-            const dir = tideDirection(reading);
-
-            // Deliberately the bridge gap alone: no verdict and no clearance claim,
-            // because those depend on a boat height the skipper may not have given.
-            $('gapNowFigure').innerHTML = fmtMetres(gap) + '<span class="unit"> m</span>';
-            $('gapNowWhen').textContent = fmtDayShort(now) + ', ' + fmtTime(now) +
-                ' · tide ' + fmtMetres(reading.height) + ' m' + (dir ? ', ' + dir : '');
-        }
-
-        function renderResult() {
-            const wrap = $('resultWrap');
-            const when = selectedMoment();
-            const day = selectedDayLoaded();
-            const reading = tideAtMoment(day, when);
-
-            if (!reading) {
-                wrap.innerHTML = '<div class="limits">' +
-                    (day && day.unavailable
-                        ? 'No published tide predictions for this date.'
-                        : 'Waiting for tide data for this date.') +
-                    '</div>';
-                return;
-            }
-
-            const gap = selectedSpanClearance - reading.height;
-            const need = required();
-            const dir = tideDirection(reading);
-            const spanCaps = escapeHtml(selectedSpanName);
-
-            if (need === null) {
-                // No boat height yet, so there is a gap to report but no verdict.
-                wrap.innerHTML =
-                    '<div class="result caution">' +
-                        '<div class="result-head">' +
-                            '<span class="result-when">' + escapeHtml(fmtTime(when) + ' on ' + fmtDayShort(when)) + '</span>' +
-                            '<span class="result-pill">Gap only</span>' +
-                        '</div>' +
-                        '<div class="result-figures">' +
-                            stripWhen(when) +
-                            '<div class="result-figure">' +
-                                '<span class="value num">' + fmtMetres(gap) + '<span class="unit"> m</span></span>' +
-                                '<span class="caption">Gap under the ' + spanCaps + ' span</span>' +
-                            '</div>' +
-                            '<span class="result-strip-pill">Gap only</span>' +
-                        '</div>' +
-                        '<div class="result-rule"></div>' +
-                        '<span class="result-detail"><span class="clause"><b>Tide ' +
-                            fmtMetres(reading.height) + ' m</b>' + (dir ? ' ' + dir : '') +
-                            ' · enter your boat height above for a verdict.</span></span>' +
-                    '</div>';
-                return;
-            }
-
-            const spare = gap - need;
-            const status = statusFor(spare);
-            const limits = tideLimits();
-            const win = windowContaining(day, when);
-
-            let tail;
-            if (status === 'danger') {
-                tail = renderShortfallTail(reading, limits);
-            } else {
-                const closesAt = win ? win.end.time : null;
-                const safeUntil = win && win.safeEnd ? win.safeEnd.time : null;
-                const parts = [];
-                if (safeUntil) parts.push('safe until ' + fmtTimeWithDay(safeUntil, when));
-                if (closesAt) parts.push('closed from ' + fmtTimeWithDay(closesAt, when));
-                tail = '<span class="clause"><b>Tide ' + fmtMetres(reading.height) + ' m</b>' +
-                    (dir ? ' ' + dir : '') + (parts.length ? ' · ' + parts.join(', ') : '') + '</span>';
-            }
-
-            const secondFigure = status === 'danger'
-                ? { value: fmtMetres(spare), caption: 'Short of what you need' }
-                : { value: fmtMetres(spare), caption: 'Spare over what you need' };
-
-            wrap.innerHTML =
-                '<div class="result ' + status + '">' +
-                    '<div class="result-head">' +
-                        '<span class="result-when">' + escapeHtml(fmtTime(when) + ' on ' + fmtDayShort(when)) + '</span>' +
-                        '<span class="result-pill">' + STATUS_WORD[status] + '</span>' +
-                    '</div>' +
-                    '<div class="result-figures">' +
-                        stripWhen(when) +
-                        '<div class="result-figure">' +
-                            '<span class="value num">' + fmtMetres(gap) + '<span class="unit"> m</span></span>' +
-                            '<span class="caption">Gap under the ' + spanCaps + ' span</span>' +
-                        '</div>' +
-                        '<div class="result-divide"></div>' +
-                        '<div class="result-figure">' +
-                            '<span class="value num">' + secondFigure.value + '<span class="unit"> m</span></span>' +
-                            '<span class="caption">' + secondFigure.caption + '</span>' +
-                        '</div>' +
-                        '<span class="result-strip-pill">' + STATUS_WORD[status] + '</span>' +
-                    '</div>' +
-                    '<div class="result-rule"></div>' +
-                    '<span class="result-detail">' +
-                        '<span class="clause"><b>Required ' + fmtMetres(need) + ' m</b> — boat ' +
-                            fmtMetres(ui.boat) + ' m + ' + fmtMetres(ui.margin) + ' m margin</span>' +
-                        tail +
-                    '</span>' +
-                '</div>';
-        }
-
-        // The tide levels this passage turns on, and where the next passage is when
-        // there is none now. They qualify the verdict, but they are not it: rendered
-        // between the verdict and the picked day's detail they broke the link
-        // between the two, so they follow the day they are about. With no picked
-        // day on screen they land under the verdict exactly as before.
-        function renderResultTail() {
-            const host = $('resultTail');
-            const when = selectedMoment();
-            const reading = tideAtMoment(selectedDayLoaded(), when);
-            const need = required();
-
-            if (!reading || need === null) { host.innerHTML = ''; return; }
-
-            const status = statusFor(selectedSpanClearance - reading.height - need);
-            host.innerHTML = renderLimitsLine(reading, tideLimits(), when) +
-                (status === 'danger' ? renderNextPassage(when) : '');
-        }
-
-        // The shortfall panel never prints a spare figure: it says how much too tall
-        // the boat is, and what the tide has to do about it. It leads with the tide
-        // itself, as the safe verdict does - before this the danger verdict was the
-        // one case that never stated the height it was judging, which left the
-        // figure to the limits line below and, on the wide layout, nowhere at all.
-        function renderShortfallTail(reading, limits) {
-            const dir = tideDirection(reading);
-            const tail = cautionPossible()
-                ? ' m before you fit at all, and to ' + fmtMetres(limits.safe) + ' m for ' +
-                  fmtMetres(safeCushion()) + ' m of clearance above your boat.'
-                : ' m before you fit, with your ' + fmtMetres(ui.margin) + ' m margin.';
-            return '<span class="clause"><b>Tide ' + fmtMetres(reading.height) + ' m</b>' +
-                (dir ? ' ' + dir : '') + ' · it must fall to ' +
-                fmtMetres(limits.caution) + tail + '</span>';
-        }
-
-        function renderLimitsLine(reading, limits, when) {
-            if (!limits) return '';
-            const dir = tideDirection(reading);
-            const safeLimit = limits.safe;
-            let lead;
-            if (limits.caution < 0) {
-                lead = 'This boat does not fit under the ' + escapeHtml(selectedSpanName) +
-                    ' span at any tide.';
-            } else if (safeLimit < 0) {
-                lead = 'Caution while the tide is under ' + fmtMetres(limits.caution) +
-                    ' m, danger above. This boat never gets ' + fmtMetres(safeCushion()) +
-                    ' m of clearance under this span.';
-            } else if (!cautionPossible()) {
-                lead = 'Safe while the tide is under ' + fmtMetres(safeLimit) + ' m, danger above.';
-            } else {
-                lead = 'Safe while the tide is under ' + fmtMetres(safeLimit) + ' m, caution up to ' +
-                    fmtMetres(limits.caution) + ' m, danger above.';
-            }
-            const at = momentIsNow(when)
-                ? ' Now '
-                : ' At ' + fmtTime(when) + ' it is ';
-            return '<div class="limits">' + lead + at + fmtMetres(reading.height) + ' m' +
-                (dir ? ' and ' + dir : '') + '.</div>';
-        }
-
-        function renderNextPassage(when) {
-            const found = nextWindowAfter(when);
-            if (!found) {
-                // Only the visible range can be spoken for; a picked date outside it
-                // is searched no further than the day after it.
-                const headline = findDay(when)
-                    ? 'No passage in the next ' + ui.dayCount + ' days'
-                    : 'No passage left on ' + fmtDayShort(when);
-                return '<div class="next-passage"><span class="headline">' + escapeHtml(headline) +
-                    '</span><span class="sub">Try the HIGH span, or a smaller safety margin.</span></div>';
-            }
-            const { day, win } = found;
-
-            // The picked-day card sits directly above and lists this window in full,
-            // with its opening, best and closing clearances. Repeating it as a
-            // headline says the same thing twice on one screen.
-            if (pickedDayShown() && dayDelta(day.date, when) === 0) return '';
-
-            const opensAt = win.start.time > when ? win.start.time : when;
-            const delta = dayDelta(day.date, startOfDay(when));
-            const dayWord = delta === 0 ? '' : delta === 1 ? ' tomorrow' : ' on ' + fmtDayShort(day.date);
-            const sub = win.hasSafeCore
-                ? 'Caution from ' + fmtTime(win.start.time) + ', safe ' +
-                  fmtTime(win.safeStart.time) + ' – ' + fmtTime(win.safeEnd.time)
-                : 'Caution throughout, until ' + fmtTime(win.end.time);
-            return '<div class="next-passage">' +
-                '<span class="headline">Next passage ' + fmtTime(opensAt) + dayWord + '</span>' +
-                '<span class="sub">' + sub + '</span></div>';
-        }
-
-        function renderProvenance() {
-            const el = $('provenance');
-            const when = $('provenanceWhen');
-            const years = TideDataService.config.availableYears;
-            const validTo = '31 Dec ' + years[years.length - 1];
-
-            let lead;
-            if (!ui.fetchedAt) lead = 'Loading…';
-            else if (ui.source === 'bundled') lead = 'Bundled with the app';
-            else if (ui.source === 'cache') lead = 'From this device’s copy, saved ' + fmtTime(ui.fetchedAt);
-            else lead = 'Fetched ' + fmtTime(ui.fetchedAt) + ' today';
-
-            el.classList.toggle('stale', ui.stale);
-            when.textContent = lead + ' · predictions valid to ' + validTo +
-                (ui.stale ? ' · could not refresh, showing the saved copy' : '');
-        }
-
-        function renderDays() {
-            const host = $('days');
-            renderDaysHeading();
-
-            // Most windows are safe, so a green dot on each said little and drowned
-            // out the amber one. Only caution is marked, and only a list that holds
-            // a caution window gets the dot gutter or its key: a key for a mark the
-            // page is not showing explains nothing. The list never shows a time the
-            // boat does not fit, so danger needs no key here.
-            const marked = required() !== null && ui.forecast.some(day => !day.unavailable &&
-                windowsToShow(day).some(win => windowStatus(win) === 'caution'));
-            const cushion = fmtMetres(safeCushion());
-            const legend =
-                '<div class="legend">' +
-                    (marked
-                        ? '<span>Times show when your boat fits; &lsquo;safe&rsquo; is ' + cushion + ' m clear</span>' +
-                          '<span><span class="dot caution"></span>Caution &mdash; fits, but never ' + cushion + ' m clear</span>'
-                        : cautionPossible()
-                            ? '<span>Times show when your boat fits; &lsquo;safe&rsquo; is ' + cushion + ' m clear</span>'
-                            : '<span>Every window leaves at least ' + cushion + ' m clear of your boat</span>') +
-                '</div>';
-
-            if (required() === null) {
-                host.innerHTML = legend +
-                    '<div class="day"><div class="day-empty">Enter your boat height above to see passage windows.</div></div>';
-                return;
-            }
-
-            const rows = ui.forecast.map(day => {
-                const key = fmtDateValue(day.date);
-                const isToday = dayDelta(day.date, ui.today) === 0;
-                const isOpen = ui.expandedDate === key;
-                const shown = windowsToShow(day);
-                let body;
-
-                if (day.unavailable) {
-                    body = '<div class="day-empty">No published predictions</div>';
-                } else if (shown.length === 0) {
-                    body = '<div class="day-empty">No passage this day</div>';
-                } else {
-                    body = '<div class="day-windows">' + shown.map(win => renderWindowLine(day, win, marked)).join('') + '</div>';
-                }
-
-                // Open, the row becomes the panel's heading: the summary lines it
-                // carries when closed are all restated in the detail below, and
-                // printing each window's times and safe range twice was reported as
-                // confusing rather than helpful.
-                const head = isOpen
-                    ? '<span class="day-name open">' + escapeHtml(fmtDayShort(day.date)) + '</span>' +
-                      '<span class="close">Tap to close &#8963;</span>'
-                    : '<span class="day-name">' + escapeHtml(fmtDayTiny(day.date)) + '</span>' + body +
-                      '<span class="chev" aria-hidden="true">&rsaquo;</span>';
-
-                return '<div class="day-block' + (isOpen ? ' open' : '') +
-                    (isToday && !isOpen ? ' today' : '') + '">' +
-                    '<button type="button" class="day' + (isToday && !isOpen ? ' today' : '') +
-                        '" data-date="' + key + '" aria-expanded="' + isOpen + '">' +
-                        head +
-                    '</button>' +
-                    (isOpen ? renderDayDetail(day, false) : '') +
-                '</div>';
-            }).join('');
-
-            const more = ui.dayCount === WEEK_DAYS
-                ? '<button type="button" class="days-more" id="daysMore">Show all 14 days &rarr;</button>'
-                : '<button type="button" class="days-more" id="daysMore">Show 7 days only</button>';
-
-            host.innerHTML = legend + rows + more;
-        }
-
-        // The range moved here from the column title. The title heads everything
-        // in the column, including a picked date months away, so a range in it was
-        // read as covering that date too; on this heading it labels exactly the
-        // list it sits above.
-        function renderDaysHeading() {
-            const first = ui.forecast[0], last = ui.forecast[ui.forecast.length - 1];
-            let range = '';
-            if (first && last) {
-                const a = first.date, b = last.date;
-                range = a.getMonth() === b.getMonth()
-                    ? a.getDate() + ' – ' + b.getDate() + ' ' + MONTHS[b.getMonth()]
-                    : a.getDate() + ' ' + MONTHS[a.getMonth()] + ' – ' +
-                      b.getDate() + ' ' + MONTHS[b.getMonth()];
-            }
-            $('daysHeading').innerHTML = 'Next ' + ui.dayCount + ' days' +
-                (range ? '<span class="days-range">' + range + '</span>' : '');
-        }
-
-        function renderWindowLine(day, win, marked) {
-            const now = new Date();
-            const status = windowStatus(win);
-            const closesAt = win.end.time;
-            const isNow = now >= win.start.time && now <= closesAt;
-
-            // A window that has already closed stays listed but steps back, so
-            // today's row leads with what is still ahead.
-            const head = now > closesAt
-                ? '<span class="win past"><span class="sr-only">Closed: </span>'
-                : '<span class="win">';
-
-            // Times are read against the row they are printed on, so a moment on
-            // any other day carries its weekday. For a window opening on this day
-            // that is what it always was; for one running in from an earlier day it
-            // is what stops "00:00" reading as the moment passage opened.
-            const lap = isLapOn(win, day.date);
-            const dated = spansPastAWeek(win);
-            // The next morning is "+1", flight-style: a weekday after the closing
-            // time pushed the note onto a second line on most evening windows.
-            // Anything further away keeps its weekday.
-            const at = t => (!dated && dayDelta(t, day.date) === 1)
-                ? fmtTime(t) + '<span class="next-day"><span aria-hidden="true">+1</span>' +
-                  '<span class="sr-only"> next day</span></span>'
-                : fmtTimeWithDay(t, day.date, dated);
-            const coversWholeDay = lap && dayDelta(closesAt, day.date) > 0;
-            const dot = marked
-                ? '<span class="dot' + (status === 'caution' ? ' caution' : '') + '"></span>'
-                : '';
-
-            // With no caution shoulders the safe range is the window, so repeating the
-            // same two times says nothing; the duration is worth more.
-            const fullySafe = win.hasSafeCore &&
-                win.safeStart.time.getTime() === win.start.time.getTime() &&
-                win.safeEnd.time.getTime() === win.end.time.getTime();
-
-            // A passage that opened earlier has no opening time on this day, and
-            // printing the one it inherits invites the reader to take it for today's.
-            // What matters is that it is already open, and when it ends.
-            if (lap) {
-                return head +
-                    dot +
-                    '<span class="win-times num">' +
-                        (coversWholeDay ? 'Open all day' : '&rarr; ' + fmtTime(closesAt)) +
-                    '</span>' +
-                    '<span class="win-note">' +
-                        (coversWholeDay ? 'closes ' + at(closesAt)
-                                        : 'open since ' + at(win.start.time)) +
-                    '</span>' +
-                '</span>';
-            }
-
-            let note;
-            if (!win.hasSafeCore) {
-                note = 'caution only';
-            } else if (isNow) {
-                note = fullySafe
-                    ? 'now · open to ' + at(win.end.time)
-                    : 'now · safe to ' + at(win.safeEnd.time);
-            } else if (fullySafe) {
-                note = fmtDuration(windowMinutes(win) * 60000);
-            } else if (win.safeStart.time.getTime() === win.safeEnd.time.getTime()) {
-                note = 'safe only at ' + at(win.safeStart.time);
-            } else {
-                note = 'safe ' + at(win.safeStart.time) + '–' + at(win.safeEnd.time);
-            }
-
-            return head +
-                dot +
-                '<span class="win-times num">' + at(win.start.time) + ' – ' +
-                    at(closesAt) + '</span>' +
-                '<span class="win-note">' + note + '</span>' +
-            '</span>';
-        }
-
-        // A date picked outside the visible list has no row to expand, so the same
-        // detail an expanded row would show - windows, curve, published tide times -
-        // is rendered here, under the verdict for that date. Before v10.1 this
-        // existed only in the desktop rail card, which is hidden on mobile, so a
-        // date past the range answered for the chosen minute and nothing else.
-        function renderPickedDay() {
-            const host = $('pickedDay');
-            const day = selectedDayLoaded();
-
-            if (!pickedDayShown()) {
-                host.innerHTML = '';
-                host.classList.add('hidden');
-                return;
-            }
-
-            const delta = dayDelta(day.date, ui.today);
-            const away = delta < 0
-                ? 'Before today'
-                : 'Outside the next ' + ui.dayCount + ' days';
-
-            host.classList.remove('hidden');
-            host.innerHTML =
-                '<div class="picked-head">' +
-                    '<span class="picked-title">' + escapeHtml(fmtDayShort(day.date)) + '</span>' +
-                    '<span class="picked-note">' + away + '</span>' +
-                '</div>' +
-                renderDayDetail(day, false);
-        }
-
-        // The expanded day: the tide curve with both limits drawn on it, the day's
-        // highs and lows, and what each window opens, peaks and closes at.
-        function renderDayDetail(day, withHeading) {
-            if (day.unavailable) {
-                return '<div class="day-detail"><span class="detail-safe">No published predictions for this day.</span></div>';
-            }
-
-            // The four (sometimes three or five) points LINZ publishes for the day,
-            // one per row: time on the left, height on the right, so the column of
-            // heights can be read straight down.
-            const tideRows = day.points.map(p =>
-                '<div class="tide-row">' +
-                    '<span class="when"><span class="num">' + fmtTime(p.time) + '</span>' +
-                    '<span class="kind">' + (p.kind === 'high' ? 'High' : 'Low') + '</span></span>' +
-                    '<span class="height num">' + fmtMetres(p.height) + ' m</span>' +
-                '</div>').join('');
-
-            const windows = windowsToShow(day);
-            const body = windows.length
-                ? windows.map(win => renderDetailWindow(day, win)).join('')
-                : '<span class="detail-safe">No passage on this day.</span>';
-
-            // Windows first: opening a day should expand on the summary line that was
-            // just tapped, not lead with a chart. The curve and the day's highs and
-            // lows sit underneath as context for those windows.
-            return '<div class="day-detail">' +
-                (withHeading
-                    ? '<div class="day-detail-head"><span>' +
-                      escapeHtml(fmtDayShort(day.date)) + '</span></div>'
-                    : '') +
-                body +
-                '<div class="day-chart">' + renderDayCurve(day) + '</div>' +
-                '<div class="tide-table">' +
-                    '<span class="label">LINZ tide data for selected date</span>' +
-                    tideRows +
-                '</div>' +
-                '<div class="detail-actions">' +
-                    '<button type="button" data-check="' + fmtDateValue(day.date) + '">Check a time on this day</button>' +
-                '</div>' +
-            '</div>';
-        }
-
-        function renderDetailWindow(day, win) {
-            const closesAt = win.end.time;
-            // Same rule as the summary rows: a moment on another day carries its
-            // weekday, so a passage running in from an earlier day cannot be read
-            // as opening on this one.
-            const dated = spansPastAWeek(win);
-            const at = t => fmtTimeWithDay(t, day.date, dated);
-            const moment = (label, point, isPeak) =>
-                '<div class="moment' + (isPeak ? ' peak' : '') + '">' +
-                    '<span class="when">' + label + ' ' + at(point.time) + '</span>' +
-                    '<span class="gap num">' + fmtMetres(point.actualClearance) +
-                        ' m<span class="qual"> gap</span></span>' +
-                    '<span class="spare num">' + fmtMetres(point.spareClearance) + ' m spare</span>' +
-                '</div>';
-
-            const fullySafe = win.hasSafeCore &&
-                win.safeStart.time.getTime() === win.start.time.getTime() &&
-                win.safeEnd.time.getTime() === win.end.time.getTime();
-
-            const safeLine = !win.hasSafeCore
-                ? 'Caution throughout: this window never gets ' + fmtMetres(SAFE_CUSHION_M) +
-                  ' m of clearance above your boat.'
-                : fullySafe
-                    ? 'Safe throughout, on your ' + fmtMetres(ui.margin) + ' m margin.'
-                    : 'Safe ' + at(win.safeStart.time) + ' – ' + at(win.safeEnd.time) +
-                      ' · caution either side of that';
-
-            return '<div class="detail-window">' +
-                '<div class="detail-window-head">' +
-                    '<span class="dot ' + windowStatus(win) + '"></span>' +
-                    '<span class="times num">' + at(win.start.time) + ' – ' +
-                        at(closesAt) + '</span>' +
-                    '<span class="dur">' + fmtDuration(windowMinutes(win) * 60000) + '</span>' +
-                '</div>' +
-                '<div class="moments">' +
-                    moment('Opens', win.start, false) +
-                    moment('Best', win.best, true) +
-                    moment('Closes', win.end, false) +
-                '</div>' +
-                '<span class="detail-safe">' + safeLine + '</span>' +
-            '</div>';
-        }
-
-        // The day's tide curve, with the passable bands shaded behind it and both
-        // derived limits drawn as dashed lines, so the shape of the day is legible
-        // without reading any of the numbers.
-        function renderDayCurve(day) {
-            const W = 330, H = 106, LABELS = 22;
-            const series = day.series;
-            if (series.length < 2) return '';
-
-            const limits = tideLimits();
-            const heights = series.map(s => s.height);
-            let lo = Math.min.apply(null, heights);
-            let hi = Math.max.apply(null, heights);
-
-            // Bring a limit into view only if it is anywhere near the day's water.
-            if (limits) {
-                [limits.caution, limits.safe].forEach(v => {
-                    if (v > lo - 1 && v < hi + 1) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
-                });
-            }
-            const pad = Math.max(0.15, (hi - lo) * 0.12);
-            lo -= pad; hi += pad;
-
-            // Not 24 hours: a local day is 23 or 25 hours long twice a year.
-            const dayStart = startOfDay(day.date).getTime();
-            const dayLength = startOfDay(addDays(day.date, 1)).getTime() - dayStart;
-            const x = t => ((t - dayStart) / dayLength) * W;
-            const y = h => H - ((h - lo) / (hi - lo)) * H;
-
-            const band = (from, to, fill) => {
-                const x1 = Math.max(0, x(from.getTime()));
-                const x2 = Math.min(W, x(to.getTime()));
-                if (x2 <= x1) return '';
-                return '<rect x="' + x1.toFixed(1) + '" y="0" width="' + (x2 - x1).toFixed(1) +
-                    '" height="' + H + '" fill="' + fill + '"></rect>';
-            };
-
-            let bands = '';
-            for (const win of windowsToShow(day)) {
-                const closes = new Date(win.end.time.getTime() + 10 * 60000);
-                bands += band(win.start.time, closes, 'var(--curve-caution)');
-                if (win.safeStart) {
-                    bands += band(win.safeStart.time, new Date(win.safeEnd.time.getTime() + 10 * 60000),
-                        'var(--curve-safe)');
-                }
-            }
-
-            let limitLines = '';
-            if (limits) {
-                [[limits.caution, 'var(--danger-line)'], [limits.safe, 'var(--caution-line)']].forEach(([v, stroke]) => {
-                    if (v <= lo || v >= hi) return;
-                    limitLines += '<line x1="0" y1="' + y(v).toFixed(1) + '" x2="' + W + '" y2="' + y(v).toFixed(1) +
-                        '" stroke="' + stroke + '" stroke-width="1.4" stroke-dasharray="5 4"></line>';
-                });
-            }
-
-            const points = series.map(s => x(s.time.getTime()).toFixed(1) + ',' + y(s.height).toFixed(1)).join(' ');
-
-            let nowLine = '';
-            const now = new Date();
-            if (dayDelta(now, day.date) === 0) {
-                const nx = x(now.getTime()).toFixed(1);
-                nowLine = '<line x1="' + nx + '" y1="0" x2="' + nx + '" y2="' + H +
-                    '" stroke="var(--navy)" stroke-width="2"></line>';
-            }
-
-            const hours = [0, 6, 12, 18, 24].map(h => {
-                const px = (h / 24) * W;
-                const anchor = h === 0 ? 'start' : h === 24 ? 'end' : 'middle';
-                return '<text x="' + px.toFixed(1) + '" y="' + (H + 16) + '" font-size="10" text-anchor="' +
-                    anchor + '" fill="var(--muted-55)">' + pad2(h) + '</text>';
-            }).join('');
-
-            // Naming the two limits in the same words the result panel uses, so the
-            // dashed lines are read rather than guessed at.
-            let key = '';
-            if (limits) {
-                const rows = [];
-                if (limits.caution > lo && limits.caution < hi) {
-                    rows.push('<span><i></i>Above <b>' + fmtMetres(limits.caution) +
-                        ' m</b> you do not fit at all</span>');
-                }
-                if (limits.safe > lo && limits.safe < hi) {
-                    rows.push('<span><i class="safe"></i>Below <b>' + fmtMetres(limits.safe) +
-                        ' m</b> you are ' + fmtMetres(safeCushion()) + ' m clear</span>');
-                }
-                if (rows.length) key = '<div class="curve-key">' + rows.join('') + '</div>';
-            }
-
-            return '<svg class="curve" viewBox="0 0 ' + W + ' ' + (H + LABELS) +
-                '" role="img" aria-label="Tide curve for ' + escapeHtml(fmtDayShort(day.date)) + '">' +
-                bands + limitLines +
-                '<polyline points="' + points + '" fill="none" stroke="var(--navy)" stroke-width="2.2" ' +
-                    'stroke-linejoin="round" stroke-linecap="round"></polyline>' +
-                nowLine + hours +
-            '</svg>' + key;
-        }
-
-        function renderBest() {
-            const el = $('best');
-            if (required() === null) { el.classList.add('hidden'); return; }
-
-            let best = null;
-            for (const day of ui.forecast) {
-                for (const win of day.windows) {
-                    const mins = windowMinutes(win);
-                    if (!best || mins > best.mins) best = { day, win, mins };
-                }
-            }
-
-            if (!best) { el.classList.add('hidden'); return; }
-
-            el.classList.remove('hidden');
-            el.innerHTML =
-                '<span class="headline">' + escapeHtml(fmtDayTiny(best.day.date)) + ' · ' +
-                    fmtTime(best.win.start.time) + ' – ' +
-                    fmtTimeWithDay(best.win.end.time, best.win.start.time) + '</span>' +
-                '<span class="sub">Longest window in the next ' + ui.dayCount + ' days, ' +
-                    fmtDuration(best.mins * 60000) + '</span>';
-        }
-
-        // On the wide layout the result becomes a strip and its header row is
-        // hidden, so the moment being answered moves in beside the figures.
-        function stripWhen(when) {
-            return '<div class="result-figure when">' +
-                '<span class="value num">' + fmtTime(when) + '</span>' +
-                '<span class="caption">' + escapeHtml(fmtDayShort(when)) + '</span>' +
-            '</div>';
-        }
-
-        function renderWide() {
-            $('legendWide').innerHTML =
-                '<span><span class="dot safe"></span>Safe &mdash; ' + fmtMetres(safeCushion()) +
-                    ' m or more of clearance above your boat</span>' +
-                (cautionPossible()
-                    ? '<span><span class="dot caution"></span>Caution &mdash; fits your ' +
-                      fmtMetres(ui.margin) + ' m margin, but under ' + fmtMetres(SAFE_CUSHION_M) +
-                      ' m clear</span>'
-                    : '') +
-                '<span><span class="dot danger"></span>Danger &mdash; does not fit</span>';
-
-            const picked = ui.forecast.length > 0 && !findDay(ui.date);
-            document.querySelectorAll('.ranges button[data-range]').forEach(btn => {
-                if (btn.dataset.range === 'pick') {
-                    btn.setAttribute('aria-pressed', String(picked));
-                    return;
-                }
-                const active = !picked &&
-                    (btn.dataset.range === 'fortnight') === (ui.dayCount === FORTNIGHT_DAYS);
-                btn.setAttribute('aria-pressed', String(active));
+        // The openings touching a day: each clear run, and any passage that is
+        // tight from end to end. `fit` is the wider passage a clear run sits in.
+        function openingsOn(day) {
+            const s = samplesOf(ui.days), any = runs(s, fits), safe = runs(s, isSafe);
+            const list = safe.map(r => ({ ...r, tight: false })).concat(any.filter(w => !safe.some(r => r.start >= w.start && r.end <= w.end)).map(w => ({ ...w, tight: true })));
+            const a = startOfDay(day.date), b = addDays(day.date, 1);
+            return list.filter(r => r.start < b && r.end >= a).sort((x, y) => x.start - y.start).map(r => {
+                const best = s.filter(x => x.time >= r.start && x.time <= r.end).reduce((x, y) => y.height < x.height ? y : x);
+                return { ...r, best, fit: any.find(w => w.start <= r.start && w.end >= r.end) };
             });
-
-            $('pillSource').textContent = ui.source === 'bundled'
-                ? 'LINZ data · bundled'
-                : ui.source === 'cache' ? 'LINZ data · saved copy' : 'LINZ data · fetched';
-            $('pillOffline').textContent = TideDataService.getCacheStatus().hasCachedData
-                ? 'Offline copy saved' : 'No offline copy yet';
-
-            renderDaysHeading();
-            renderRailLimits();
-            renderWeek();
-            renderDayCard();
         }
 
-        function renderRailLimits() {
-            const el = $('railLimits');
-            const limits = tideLimits();
-            if (!limits) {
-                el.textContent = 'Enter your boat height to see the tide levels this passage turns on.';
-                return;
+        // ----------------------------------------------------------- rendering
+
+        const withDay = (t, ref) => fmtTime(t) + (dayDelta(t, ref) ? ' ' + DAY3[t.getDay()] : '');
+
+        function renderNow() {
+            const now = new Date(), day = ui.near.find(d => dayDelta(d.date, now) === 0), h = tideAtMoment(day, now), el = $('nowLine');
+            el.className = h === null ? 'hidden' : '';
+            const mark = document.querySelector('.nowmark'), t0 = startOfDay(now);
+            if (mark) mark.style.top = (now - t0) / (addDays(now, 1) - t0) * 100 + '%';
+            if (h === null) return;
+            let words = '';
+            if (ui.boat !== null) {
+                const status = statusFor(gapAt(h) - required()), ahead = samplesOf(ui.near).filter(s => s.time >= now);
+                const i = ahead.findIndex(s => s.status !== status), t = i > 0 ? ahead[status === 'danger' ? i : i - 1].time : null;
+                // Within a day the clock time is enough; beyond it, name the day.
+                const until = !t ? '' : ' until ' + (t - now < 24 * HOUR ? fmtTime(t) : withDay(t, now));
+                el.className = status;
+                words = { safe: 'Fits', caution: 'Tight', danger: 'Too low' }[status] + until;
             }
-            const now = new Date();
-            const reading = tideAtMoment(findDay(now), now);
-            const nowPart = reading
-                ? ' Right now it is ' + fmtMetres(reading.height) + ' m' +
-                  (tideDirection(reading) ? ' and ' + tideDirection(reading) : '') + '.'
-                : '';
-            el.innerHTML = limits.safe >= 0
-                ? 'Safe while the tide is under <b class="t-safe">' + fmtMetres(limits.safe) +
-                  ' m</b>, caution up to <b class="t-caution">' + fmtMetres(limits.caution) +
-                  ' m</b>, danger above.' + nowPart
-                : 'This boat never gets ' + fmtMetres(safeCushion()) + ' m of clearance under the ' +
-                  escapeHtml(selectedSpanName) + ' span. It fits at all only while the tide is under <b class="t-caution">' +
-                  fmtMetres(limits.caution) + ' m</b>.' + nowPart;
+            el.innerHTML = '<i></i><b>Now</b>' + words + '<span class="g">' + fmtM(gapAt(h)) + ' gap</span>';
         }
 
-        // The same windows as the day rows, laid on a 24-hour clock: a caution band
-        // with the safe core inside it, positioned by the fraction of the day each
-        // covers. A window running past midnight is clipped at this day's edge and
-        // its remainder is drawn at the start of the next row, so passage that laps
-        // into the small hours is visible on the morning it is still open.
         function renderWeek() {
-            const host = $('week');
+            const a = ui.weekStart, b = addDays(a, 6);
+            $('rangeText').textContent = a.getDate() + (a.getMonth() === b.getMonth() ? '' : ' ' + MONTHS[a.getMonth()].slice(0, 3)) + ' – ' + b.getDate() + ' ' +
+                (a.getMonth() === b.getMonth() ? MONTHS[b.getMonth()] : MONTHS[b.getMonth()].slice(0, 3)) + (b.getFullYear() !== ui.today.getFullYear() ? ' ' + b.getFullYear() : '');
+            $('weekPrev').disabled = a <= ui.today;
+            const known = ui.boat !== null;
+            for (const id of ['cal', 'plan']) $(id).classList.toggle('hidden', !known || !ui.days.length);
+            $('key').classList.toggle('hidden', !known); $('ask').classList.toggle('hidden', known);
+            if (!known || !ui.days.length) return;
 
-            if (required() === null) {
-                host.innerHTML = '<div class="week-scale"><span>Enter your boat height to see passage windows.</span></div>';
-                return;
-            }
-
-            const scale = '<div class="week-scale">' +
-                ['00:00', '06:00', '12:00', '18:00', '24:00'].map(h => '<span>' + h + '</span>').join('') +
-                '</div>';
-
+            $('key').innerHTML = '<span><i></i>' + fmtM(Math.max(ui.margin, SAFE_CUSHION_M)) + ' or more above your boat</span>' + (cautionPossible() ? '<span><i class="k2"></i>Tight</span>' : '') + '<span><i class="k3"></i>Night</span>';
+            const samples = samplesOf(ui.days), safe = runs(samples, isSafe), any = runs(samples, fits);
+            const colH = parseFloat(getComputedStyle($('cal').querySelector('.col') || $('cal')).height) || 300;
             const now = new Date();
-
-            const rows = ui.forecast.map(day => {
-                const isToday = dayDelta(day.date, ui.today) === 0;
-                const key = fmtDateValue(day.date);
-                const dayStart = startOfDay(day.date).getTime();
-                const dayLength = startOfDay(addDays(day.date, 1)).getTime() - dayStart;
-                const pct = t => Math.max(0, Math.min(100, ((t - dayStart) / dayLength) * 100));
-
-                // A window drawn on this row, clipped to the day at both ends. `lap`
-                // marks the tail of one that opened yesterday.
-                const drawWindow = (win, lap) => {
-                    const left = pct(win.start.time.getTime());
-                    const right = pct(win.end.time.getTime() + 10 * 60000);
-                    const width = right - left;
-                    if (width <= 0) return '';
-
-                    let out = '<span class="week-band' + (lap ? ' lap' : '') +
-                        '" style="left:' + left.toFixed(2) + '%; width:' + width.toFixed(2) + '%"></span>';
-
-                    if (win.safeStart) {
-                        const sl = pct(win.safeStart.time.getTime());
-                        const sr = pct(win.safeEnd.time.getTime() + 10 * 60000);
-                        if (sr > sl) {
-                            out += '<span class="week-band core" style="left:' + sl.toFixed(2) +
-                                '%; width:' + (sr - sl).toFixed(2) + '%"></span>';
-                        }
+            const hours = '<div class="hours" aria-hidden="true">' + [0, 3, 6, 9, 12, 15, 18, 21].map(h => '<span style="top:' + h / 24 * 100 + '%">' + pad2(h) + ':00</span>').join('') + '</div>';
+            $('cal').innerHTML = hours + ui.days.slice(1, 8).map(day => {
+                const t0 = +startOfDay(day.date), len = addDays(day.date, 1) - t0, pc = t => (t - t0) / len * 100, px = ms => ms / len * colH;
+                const sun = sunTimes(day.date), box = (x, y) => 'top:' + pc(x).toFixed(2) + '%;height:' + (pc(y) - pc(x)).toFixed(2) + '%';
+                const night = t => t < sun.rise || t > sun.set;
+                const greens = clip(safe, day.date), spans = day.unavailable ? [] : clip(any, day.date);
+                let blocks = '', labels = '';
+                for (const w of spans) {
+                    const mine = greens.filter(g => g.from >= w.from && g.to <= w.to);
+                    blocks += '<span class="blk' + (w.up ? ' up' : '') + (w.down ? ' down' : '') + (mine.length === 1 && +mine[0].from === +w.from && +mine[0].to === +w.to ? ' full' : '') + (w.to < now ? ' past' : '') + '" data-from="' + (+w.from) + '" data-to="' + (+w.to) + '" style="' + box(w.from, w.to) + '">' +
+                        mine.map(g => '<span class="seg" style="top:' + ((g.from - w.from) / (w.to - w.from) * 100).toFixed(2) + '%;height:' + ((g.to - g.from) / (w.to - w.from) * 100).toFixed(2) + '%"></span>').join('') + '</span>';
+                    for (const g of mine.length ? mine : [w]) {
+                        const lo = px(g.from - t0), hi = px(g.to - t0), tall = hi - lo;
+                        // Inside the block when it fits; just outside when it does not,
+                        // so no opening is ever drawn without its times. If sunrise or
+                        // sunset would cut through a label, it steps to the longer side.
+                        const label = (text, top, outside) => {
+                            if (!outside && tall >= 60) for (const s of [px(sun.rise - t0), px(sun.set - t0)]) if (s > top - 1 && s < top + 17) {
+                                const okUp = s - 17 >= lo + 1, okDown = s + 17 <= hi;
+                                top = okUp && (!okDown || s - top > 8) ? s - 17 : okDown ? s + 1 : top;
+                            }
+                            labels += '<span class="lab' + (outside ? ' o' : night(t0 + (top + 8) / colH * len) ? ' n' : mine.length ? '' : ' t') + (g.to < now ? ' past' : '') + '" style="top:' + Math.max(-1, Math.min(colH - 16, top)).toFixed(1) + 'px">' + text + '</span>';
+                        };
+                        const s = !g.up, e = !g.down, roomy = tall >= (s && e ? 40 : 21), above = px(w.from - t0) - 17, below = px(w.to - t0) + 1;
+                        const over = !roomy && above >= -1;              // start sits above the block
+                        const under = !roomy && !(s && over && tall >= 21); // end sits below it
+                        if (s) label(fmtTime(g.start), over ? above : lo + (roomy ? 4 : 2), over);
+                        if (e) label(fmtTime(g.end), under ? below : hi - 20, under);
                     }
-
-                    if (width >= 8) {
-                        // The tail of a window reads as an end time, not a range: it
-                        // did not open on this day.
-                        const label = lap
-                            ? '&rarr; ' + fmtTime(win.end.time)
-                            : fmtTime(win.start.time) + '–' + fmtTime(win.end.time);
-                        out += '<span class="week-band-label" style="left:' + left.toFixed(2) +
-                            '%; width:' + width.toFixed(2) + '%">' + label + '</span>';
-                    }
-                    return out;
-                };
-
-                const shown = day.unavailable ? [] : windowsToShow(day);
-
-                let bands = '';
-                if (day.unavailable) {
-                    bands = '<span class="week-empty">No published predictions</span>';
-                } else if (shown.length === 0) {
-                    bands = '<span class="week-empty">No passage this day</span>';
-                } else {
-                    for (const win of shown) bands += drawWindow(win, isLapOn(win, day.date));
                 }
-
-                if (isToday) {
-                    bands += '<span class="week-now" style="left:' + pct(now.getTime()).toFixed(2) + '%"></span>';
-                }
-
-                return '<button type="button" class="week-row' + (isToday ? ' today' : '') +
-                    '" data-date="' + key + '" aria-pressed="' + (ui.expandedDate === key) + '">' +
-                    '<span class="name">' + escapeHtml(fmtDayShort(day.date)) + '</span>' +
-                    '<span class="week-track">' + bands + '</span>' +
-                '</button>';
+                const words = day.unavailable ? 'no tide data' : greens.length ? 'clear ' + greens.map(g => (g.up ? 'until ' : fmtTime(g.start) + ' to ') + withDay(g.end, day.date)).join(', ') : spans.length ? 'tight only' : 'does not fit';
+                const today = dayDelta(day.date, ui.today) === 0;
+                return '<button type="button" class="day' + (today ? ' today' : '') + '" data-date="' + fmtDateValue(day.date) + '" aria-pressed="' + (dayDelta(day.date, ui.date) === 0) + '">' +
+                    '<span class="sr-only">' + DAYS[day.date.getDay()] + ' ' + day.date.getDate() + ' ' + MONTHS[day.date.getMonth()] + ', ' + words + '</span>' +
+                    '<span aria-hidden="true"><span class="hd">' + (today ? 'Today' : DAY3[day.date.getDay()]) + '<b>' + day.date.getDate() + '</b></span><span class="col">' +
+                    '<span class="shade" style="' + box(t0, sun.rise) + '"></span><span class="shade" style="' + box(sun.set, t0 + len) + '"></span>' + blocks +
+                    '<span class="veil" style="' + box(t0, sun.rise) + '"></span><span class="veil" style="' + box(sun.set, t0 + len) + '"></span>' + labels +
+                    (today ? '<span class="nowmark" style="top:' + pc(now) + '%"></span>' : '') + '</span></span></button>';
             }).join('');
-
-            host.innerHTML = scale + rows;
         }
 
-        // On the wide layout the day detail drops into its own card rather than
-        // expanding a row, defaulting to the day being checked.
-        function renderDayCard() {
-            const host = $('dayCard');
-            if (required() === null) { host.innerHTML = ''; return; }
-            // A date outside the range now has its own panel under the result, so
-            // the card sticks to days that are in the week grid beside it.
-            const key = ui.expandedDate;
-            const day = (key && ui.forecast.find(d => fmtDateValue(d.date) === key)) ||
-                findDay(ui.date);
-            host.innerHTML = day ? renderDayDetail(day, true) : '';
+        const checkOn = date => new Date(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(ui.check / 60), ui.check % 60);
+
+        function outcome(time) {
+            const samples = samplesOf(ui.days), i = samples.findIndex(s => +s.time === +time);
+            if (i < 0) return null;
+            const s = samples[i], n = samples.slice(i).findIndex(x => x.status !== s.status);
+            // Closed: the first time that works. Open: the last time that does.
+            return { status: s.status, height: s.height, next: n < 0 ? null : samples[i + n].status, until: n < 0 ? null : samples[i + n - (s.status === 'danger' ? 0 : 1)].time };
         }
 
-        function renderControls() {
-            $('dateReadout').textContent = fmtDayShort(ui.date);
-            $('dateRelative').textContent = relativeDayLabel(ui.date);
+        const MARK = { safe: TICK, caution: BANG, danger: CROSS };
+
+        const rangeText = (r, date) => {
+            const a = startOfDay(date), from = r.start < a ? DAY3[r.start.getDay()] : '', to = r.end >= addDays(date, 1) ? DAY3[r.end.getDay()] : '';
+            return (from ? from + ' ' : '') + fmtTime(r.start) + ' – ' + fmtTime(r.end) + (to ? ' ' + to : '');
+        };
+
+        function renderPlan() {
+            const day = dayOf(ui.date);
+            if (!day || ui.boat === null) return;
+            const d = ui.date, rel = dayDelta(d, ui.today), now = new Date();
+            $('dayTitle').textContent = (rel === 0 ? 'Today, ' : rel === 1 ? 'Tomorrow, ' : DAYS[d.getDay()] + ' ') + d.getDate() + ' ' + MONTHS[d.getMonth()];
+            for (const id of ['opens', 'curve', 'probe', 'linz']) $(id).classList.toggle('hidden', !!day.unavailable);
+            if (day.unavailable) { $('summary').textContent = 'No tide predictions are published for this date yet.'; return; }
+            $('summary').textContent = 'Openings under the ' + spanName();
+
+            const list = openingsOn(day), week = ui.days[0].date, stop = ui.days[ui.days.length - 1].date;
+            $('opens').innerHTML = list.map(r => {
+                const mark = t => '<small>' + t + '</small>', a = startOfDay(d), b = addDays(d, 1);
+                // A passage reaching the edge of the days loaded has no known end.
+                const openStart = r.start <= week, openEnd = r.end >= addDays(stop, 1) - TEN;
+                const from = openStart ? '' : (r.start < a ? mark(DAY3[r.start.getDay()] + ' ') : '') + fmtTime(r.start), to = openEnd ? '' : fmtTime(r.end) + (r.end >= b ? mark(' ' + DAY3[r.end.getDay()]) : '');
+                const title = openStart && openEnd ? 'Open all day' : openStart ? mark('until ') + to : openEnd ? mark('from ') + from : from + ' – ' + to;
+                const wider = !r.tight && (+r.fit.start !== +r.start || +r.fit.end !== +r.end) ? '<span class="de tight">Tight ' + rangeText(r.fit, d) + '</span>' : '';
+                return '<li class="' + (r.end < now ? 'gone' : '') + '"><b>' + title + '</b><span class="du">' + (r.end < now ? 'Past' : openStart || openEnd ? '' : fmtSpan(r.end - r.start)) + '</span>' + (r.tight ? '<span class="de tight">Tight throughout</span>' : wider) + '</li>';
+            }).join('') || '<li><b>Does not fit</b><span class="de">The largest gap this day is ' + fmtM(gapAt(Math.min(...day.series.map(s => s.height)))) + '. You need ' + fmtM(required()) + '.</span></li>';
+            drawCurve(day);
+            renderCheck(day);
+
+            // The published figures themselves, untouched, for cross-checking.
+            $('linzDay').textContent = DAY3[d.getDay()] + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+            $('linzRows').innerHTML = day.points.map(p => '<tr><td>' + fmtTime(p.time) + '</td><td>' + (p.kind === 'high' ? 'High' : 'Low') + '</td><td>' + p.height.toFixed(1) + ' m</td></tr>').join('');
+        }
+
+        // What happens at the chosen time: on this day, then across the week.
+        function renderCheck(day) {
+            const v = $('verdict'), on = ui.check !== null, t = on ? checkOn(ui.date) : null, o = on ? outcome(t) : null;
+            $('probeTime').textContent = on ? fmtTime(t) : 'Check a time';
+            $('probeTime').style.fontSize = on ? '' : '17px';
+            // Phone pickers report while the wheel is turning: writing back then would
+            // fight the finger. The rounded time is written once the picker closes.
+            if (document.activeElement !== $('timeInput')) $('timeInput').value = on ? fmtTime(t) : '';
+            document.querySelector('.steps').classList.toggle('hidden', !on);
+            $('probe').classList.toggle('idle', !o);
+            if (!o) { v.className = ''; v.innerHTML = 'Drag along the curve, or tap here.'; return; }
+            const above = gapAt(o.height) - ui.boat, at = o.until && withDay(o.until, ui.date);
+            // One line for the outcome, one for the sum behind it.
+            const head = o.status === 'danger' ? 'Does not fit' + (at ? ' until ' + at : '') : { safe: 'Fits', caution: 'Tight' }[o.status] + (at ? ' until ' + at : '');
+            v.className = o.status;
+            v.innerHTML = '<strong>' + MARK[o.status] + head + '</strong><br>' + spanName().replace(' span', '') + ' gap ' + fmtM(gapAt(o.height)) + ', ' + (above >= 0 ? fmtM(above) + ' above boat' : fmtM(above) + ' too low');
+        }
+
+        // Clearance through the day. Above the line you need, you fit.
+        function drawCurve(day) {
+            const host = $('curve'), W = host.clientWidth, H = host.clientHeight, base = H - 24, top = 46;
+            if (!W) return;
+            const t0 = +startOfDay(day.date), len = addDays(day.date, 1) - t0, need = required();
+            const gaps = day.series.map(s => gapAt(s.height)), lo = Math.min(need, ...gaps), hi = Math.max(need, ...gaps);
+            const x = t => (t - t0) / len * W, y = g => base - (g - lo) / (hi - lo) * (base - top - 20) - 20;
+            // Drawn as the smooth curve the twelfths approximate, through the same
+            // published points. Every figure still comes from the engine; the two
+            // differ by at most a few centimetres, about a pixel here.
+            const pts = buildInterpolationPoints(day.points, day.prevAnchor, day.nextAnchor);
+            const smooth = t => { const i = Math.max(1, pts.findIndex(p => p.time >= t) < 0 ? pts.length - 1 : pts.findIndex(p => p.time >= t)), a = pts[i - 1], b = pts[i], f = Math.max(0, Math.min(1, (t - a.time) / (b.time - a.time))); return a.height + (b.height - a.height) * (1 - Math.cos(Math.PI * f)) / 2; };
+            const line = []; for (let i = 0; i <= 160; i++) line.push((i / 160 * W).toFixed(1) + ' ' + y(gapAt(smooth(t0 + len * i / 160))).toFixed(1));
+            const path = 'M' + line.join('L'), sun = sunTimes(day.date), ny = y(need);
+            const safeRects = clip(runs(samplesOf(ui.days), isSafe), day.date).map(r => '<rect x="' + (x(r.from) - W / 288) + '" y="0" width="' + (x(r.to) - x(r.from) + W / 144) + '" height="' + H + '"/>').join('');
+            const svg = '<defs><clipPath id="cN"><rect width="' + W + '" height="' + Math.max(0, ny) + '"/></clipPath><clipPath id="cS">' + safeRects + '</clipPath>' +
+                '<linearGradient id="gF" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--glow)" stop-opacity=".75"/><stop offset="1" stop-color="var(--glow)" stop-opacity=".28"/></linearGradient></defs>' +
+                '<rect width="' + x(sun.rise) + '" height="' + base + '" fill="#000" opacity=".2"/><rect x="' + x(sun.set) + '" width="' + (W - x(sun.set)) + '" height="' + base + '" fill="#000" opacity=".2"/>' +
+                '<path d="' + path + 'V' + base + 'H0Z" fill="var(--deck-ink)" opacity=".05"/>' +
+                '<g clip-path="url(#cN)">' + (cautionPossible() ? '<path d="' + path + 'V' + ny + 'H0Z" fill="var(--amber)" opacity=".55"/>' : '') + '<g clip-path="url(#cS)">' + (cautionPossible() ? '<path d="' + path + 'V' + ny + 'H0Z" fill="var(--deck)"/>' : '') + '<path d="' + path + 'V' + ny + 'H0Z" fill="url(#gF)"/></g></g>' +
+                '<path d="M0 ' + ny + 'H' + W + '" stroke="var(--deck-ink)" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round" opacity=".8"/>' +
+                '<path d="' + path + '" fill="none" stroke="var(--deck-ink)" stroke-width="2.25" stroke-linejoin="round"/>';
+            // The need label goes where the curve is lowest, clear of the pins.
+            const taken = ui.check === null ? [] : [x(checkOn(ui.date))];
+            const highs = day.points.filter(p => p.kind === 'high').map(p => Math.max(62, Math.min(W - 62, x(p.time))));
+            const room = a => Math.min(...taken.map(t => Math.abs(t - a)));
+            const clash = a => { for (let q = a - 56; q <= a + 56; q += 8) { const v = y(gapAt(smooth(t0 + Math.max(0, Math.min(1, q / W)) * len))); if (v > ny - 26 && v < ny + 2) return true; } return false; };
+            const spots = highs.concat([W / 2, W / 4, W * 3 / 4, 62, W - 62]);
+            const free = spots.find(a => room(a) > 62 && !clash(a)) || spots.find(a => room(a) > 56) || highs[0] || 62;
+            let text = '<text class="halo need" text-anchor="middle" x="' + free + '" y="' + (ny - 8) + '">You need ' + need.toFixed(2) + ' m</text>';
+            for (const h of [0, 6, 12, 18, 24]) text += '<text x="' + (h === 0 ? 12 : h === 24 ? W - 12 : x(new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate(), h))) + '" y="' + (H - 5) + '" text-anchor="' + (h === 0 ? 'start' : h === 24 ? 'end' : 'middle') + '">' + pad2(h) + ':00</text>';
+            host.firstElementChild.innerHTML = svg + text;
+            const pin = $('pin'), t = ui.check === null ? null : checkOn(ui.date), o = t && outcome(t);
+            pin.classList.toggle('hidden', !o);
+            if (!o) return;
+            const at = x(t);
+            pin.style.left = Math.max(1, Math.min(W - 1, at)) + 'px';
+            pin.classList.remove('safe', 'caution', 'danger'); pin.classList.add(o.status);
+            pin.firstElementChild.textContent = fmtTime(t);
+            pin.firstElementChild.style.left = Math.max(26 - at, Math.min(W - 26 - at, 0)) + 'px';
+            pin.querySelector('i').style.top = y(gapAt(smooth(+t))) + 'px';
+            pin.setAttribute('aria-valuenow', ui.check);
+            pin.setAttribute('aria-valuetext', fmtTime(t) + ', ' + { safe: 'fits', caution: 'tight', danger: 'does not fit' }[o.status]);
+        }
+
+        function renderSettings() {
+            const b = $('boatInput'), m = $('marginInput'), spans = BridgeConfig.getCurrentBridge().spans;
+            if (document.activeElement !== b) b.value = ui.boat === null ? '' : ui.boat.toFixed(2);
+            if (document.activeElement !== m) m.value = ui.margin.toFixed(2);
+            // Built once: a field re-renders on blur, and replacing the button
+            // mid-tap would swallow the tap.
+            if (!$('spanGroup').children.length) $('spanGroup').innerHTML = Object.keys(spans).map(id => '<button type="button" data-span="' + id + '">' + (id === 'high' ? 'High' : 'In/Out') + ' ' + spans[id].clearance.toFixed(1) + ' m</button>').join('');
+            for (const el of $('spanGroup').children) el.setAttribute('aria-pressed', el.dataset.span === selectedSpanId);
+            const limit = required() === null ? null : selectedSpanClearance - required();
+            $('limitLine').textContent = limit === null ? '' : 'You need ' + fmtM(required()) + '. ' + (limit < 0 ? 'That is too tall for the ' + spanName() + ' at any normal tide.' : 'Under the ' + spanName() + ' you fit when the tide is ' + fmtM(limit) + ' or lower' + (cautionPossible() ? ', and are clear at ' + (limit - safeSpareThreshold(ui.margin)).toFixed(2) + ' m.' : '.'));
             $('tideDate').value = fmtDateValue(ui.date);
-
-            $('timeReadout').textContent = pad2(ui.time.h) + ':' + pad2(ui.time.m);
-            $('preferredTime').value = pad2(ui.time.h) + ':' + pad2(ui.time.m);
-
-            $('marginReadout').innerHTML = fmtMetres(ui.margin) + '<span class="unit"> m</span>';
-            $('boatReadout').innerHTML = ui.boat === null
-                ? '<span style="font-size:15px; font-weight:600; color:var(--muted)">not set</span>'
-                : fmtMetres(ui.boat) + '<span class="unit"> m</span>';
-
-            Array.from($('marginChips').children).forEach(chip => {
-                chip.setAttribute('aria-pressed', String(Math.abs(Number(chip.dataset.value) - ui.margin) < 1e-9));
-            });
-            Array.from($('spanGroup').children).forEach(btn => {
-                btn.setAttribute('aria-pressed', String(btn.dataset.span === selectedSpanId));
-            });
+            $('boatText').textContent = ui.boat === null ? 'Add' : fmtM(ui.boat);
         }
 
-        function renderAll() {
-            renderControls();
-            renderHeader();
-            renderResult();
-            renderPickedDay();
-            renderResultTail();
-            renderProvenance();
-            renderDays();
-            renderBest();
-            renderWide();
+        function renderSource() {
+            const years = TideDataService.config.availableYears;
+            $('linzFrom').textContent = ui.source === 'bundled' ? 'Read from the LINZ file shipped with this page' : 'Read from a saved copy of the LINZ file';
+            $('sourceText').textContent = (ui.source === 'bundled' ? 'The tide tables ship with this page' : 'Using a saved copy') + ', valid to 31 December ' + years[years.length - 1] + '.';
         }
 
-        // ------------------------------------------------------------ data loading
+        function renderAll() { renderSettings(); renderNow(); renderWeek(); renderPlan(); renderSource(); }
 
-        // Tapping the date arrows faster than a load completes would otherwise let
-        // an earlier result land after a later one and leave the page showing the
-        // wrong day. Only the newest request is allowed to write.
-        let recomputeToken = 0;
+        // -------------------------------------------------------- data loading
 
-        async function recompute(forceRefresh) {
-            const token = ++recomputeToken;
-            ui.busy = true;
-            document.body.classList.add('busy');
-            hideErrorPanel();
-
-            const boat = ui.boat === null ? 0 : ui.boat;
-
+        // Only the newest request may write: tapping the arrows faster than a load
+        // completes must not leave an earlier week on screen.
+        let token = 0;
+        async function load(date, opts) {
+            const mine = ++token, o = opts || {};
+            const week = addDays(ui.today, Math.max(0, Math.floor(dayDelta(date, ui.today) / 7)) * 7);
+            $('errorPanel').classList.add('hidden');
             try {
-                // A day either side of the range: the one after so a window running
-                // past midnight on the last visible day can be joined to its tail,
-                // the one before so a window that opened last night and is still
-                // open this morning is known to the first visible row.
-                const days = await computeDayForecast(
-                    addDays(ui.today, -1), ui.dayCount + 2,
-                    selectedSpanClearance, boat, ui.margin, !!forceRefresh
-                );
-                if (token !== recomputeToken) return;
-
-                stitchWindowsAcrossMidnight(days);
-                ui.forecastAll = days;
-                ui.forecast = days.slice(1, 1 + ui.dayCount);
-
-                const inRange = findDay(ui.date);
-                if (inRange) {
-                    ui.selectedDay = inRange;
-                    ui.selectedDays = ui.forecastAll;
-                } else {
-                    // The same day either side as the visible range gets, and for the
-                    // same reasons: the day after so a window running past midnight is
-                    // whole, the day before so one still open that morning is known.
-                    const around = await computeDayForecast(
-                        addDays(ui.date, -1), 3, selectedSpanClearance, boat, ui.margin, false
-                    );
-                    if (token !== recomputeToken) return;
-                    stitchWindowsAcrossMidnight(around);
-                    ui.selectedDays = around;
-                    ui.selectedDay = around[1];
-                }
-
-                ui.source = TideDataService.lastDataSource;
-                ui.stale = ui.source === 'cache' && !!forceRefresh;
-                ui.fetchedAt = new Date();
-
-                if (forceRefresh) {
-                    showToast(ui.stale ? 'Could not refresh — showing the saved copy' : 'Tide data refreshed');
-                }
+                // A day either side, so openings that cross midnight stay whole.
+                const get = from => computeDayForecast(addDays(from, -1), 9, selectedSpanClearance, ui.boat || 0, ui.margin, !!o.force);
+                const days = await get(week), near = +week === +ui.today ? days : await get(ui.today);
+                if (mine !== token) return;
+                Object.assign(ui, { days, near, weekStart: week, date: startOfDay(date), source: TideDataService.lastDataSource });
+                if (o.force) toast(ui.source === 'cache' ? 'Could not refresh. Showing the saved copy' : 'Tide data refreshed');
+                renderAll();
             } catch (err) {
-                if (token !== recomputeToken) return;
-                const message = (err && err.userMessage) || (err && err.message) ||
-                    'Could not load tide predictions.';
-                showErrorPanel(message, TideDataService.getCacheStatus().hasCachedData);
-            } finally {
-                // A superseded request leaves the busy state and the render to the
-                // one that overtook it.
-                if (token === recomputeToken) {
-                    ui.busy = false;
-                    document.body.classList.remove('busy');
-                    renderAll();
-                }
+                if (mine !== token) return;
+                $('errorBody').textContent = (err && (err.userMessage || err.message)) || 'Could not load tide predictions.';
+                $('errorCached').classList.toggle('hidden', !TideDataService.getCacheStatus().hasCachedData);
+                $('errorPanel').classList.remove('hidden');
+                $('nowLine').className = 'hidden';
             }
         }
 
-        // Recalculate windows from data already in hand. Changing the span, margin or
-        // boat height does not need another fetch.
-        function recalcFromLoaded() {
-            const boat = ui.boat === null ? 0 : ui.boat;
-            const selectedOutsideRange = ui.selectedDay && !findDay(ui.selectedDay.date);
+        let toastTimer = null;
+        function toast(message) {
+            $('toast').textContent = message;
+            $('toast').classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => $('toast').classList.remove('show'), 2600);
+        }
 
-            const redo = days => {
-                for (const day of days) {
-                    if (day.unavailable) continue;
-                    day.windows = calculateSafeWindows(day.series, selectedSpanClearance, boat, ui.margin);
-                }
-                stitchWindowsAcrossMidnight(days);
-            };
+        const save = (k, v) => { try { localStorage.setItem(k, String(v)); } catch (e) { /* private mode */ } };
+        const read = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
-            redo(ui.forecastAll);
-            ui.forecast = ui.forecastAll.slice(1, 1 + ui.dayCount);
+        // -------------------------------------------------------------- wiring
 
-            // The picked run is its own set of days, so it needs the same pass or the
-            // panel under the result keeps the windows from the previous margin.
-            if (selectedOutsideRange) redo(ui.selectedDays);
-            else ui.selectedDays = ui.forecastAll;
-
+        function setSpan(id) {
+            const span = BridgeConfig.getCurrentBridge().spans[id];
+            if (!span) return;
+            selectedSpanId = id; selectedSpanName = span.name; selectedSpanClearance = span.clearance;
+            save('spanId', id);
             renderAll();
         }
 
-        // ------------------------------------------------------------- feedback
-
-        let toastTimer = null;
-        function showToast(message) {
-            const el = $('toast');
-            el.textContent = message;
-            el.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+        function setValue(which, value) {
+            const boat = which === 'boat';
+            ui[which] = Math.round(Math.min(boat ? BOAT_MAX : MARGIN_MAX, Math.max(boat ? BOAT_STEP : 0, value)) * 100) / 100;
+            save(boat ? 'boatHeight' : 'safetyMargin', ui[which]);
+            renderAll();
         }
 
-        function showErrorPanel(message, cacheAvailable) {
-            $('errorBody').textContent = message;
-            $('errorCached').classList.toggle('hidden', !cacheAvailable);
-            $('errorPanel').classList.remove('hidden');
-        }
-
-        function hideErrorPanel() {
-            $('errorPanel').classList.add('hidden');
-        }
-
-        // -------------------------------------------------------------- storage
-
-        function saveSetting(key, value) {
-            try { localStorage.setItem(key, String(value)); } catch (e) { /* private mode */ }
-        }
-
-        function readSetting(key) {
-            try { return localStorage.getItem(key); } catch (e) { return null; }
-        }
-
-        // ---------------------------------------------------------------- wiring
-
-        function setDate(date) {
-            const years = TideDataService.config.availableYears;
-            const min = new Date(years[0], 0, 1);
-            const max = new Date(years[years.length - 1], 11, 31);
-            if (date < min) date = min;
-            if (date > max) date = max;
-            ui.date = startOfDay(date);
-            recompute(false);
-        }
-
-        function setSpan(spanId) {
-            const bridge = BridgeConfig.getCurrentBridge();
-            const span = bridge.spans[spanId];
-            if (!span) return;
-            selectedSpanId = spanId;
-            selectedSpanName = span.name;
-            selectedSpanClearance = span.clearance;
-            saveSetting('spanId', spanId);
-            recalcFromLoaded();
-        }
-
-        function clamp(value, lo, hi) { return Math.min(hi, Math.max(lo, value)); }
-        function round2(value) { return Math.round(value * 100) / 100; }
-
-        // Recomputing a week of windows on every 90ms repeat makes a long press
-        // stutter and look stuck. The number under the thumb moves immediately; the
-        // week catches up once the value settles.
-        let recalcTimer = null;
-        function scheduleRecalc() {
-            clearTimeout(recalcTimer);
-            recalcTimer = setTimeout(recalcFromLoaded, 120);
-        }
-
-        function stepValue(which, delta) {
-            if (which === 'margin') {
-                ui.margin = round2(clamp(ui.margin + delta * MARGIN_STEP, MARGIN_MIN, MARGIN_MAX));
-                saveSetting('safetyMargin', ui.margin);
-            } else {
-                const from = ui.boat === null ? BOAT_DEFAULT - delta * BOAT_STEP : ui.boat;
-                ui.boat = round2(clamp(from + delta * BOAT_STEP, BOAT_MIN, BOAT_MAX));
-                saveSetting('boatHeight', ui.boat);
-            }
-            renderControls();
-            scheduleRecalc();
-        }
-
-        function buildSpanButtons() {
-            const bridge = BridgeConfig.getCurrentBridge();
-            $('spanGroup').innerHTML = Object.entries(bridge.spans).map(([id, span]) => {
-                const label = span.name === 'IN/OUT' ? 'In/Out' : 'High';
-                return '<button type="button" data-span="' + id + '" aria-pressed="false">' +
-                    label + ' ' + span.clearance.toFixed(1) + ' m</button>';
-            }).join('');
-        }
-
-        function buildMarginChips() {
-            $('marginChips').innerHTML = MARGIN_PRESETS.map(v =>
-                '<button type="button" data-value="' + v + '" aria-pressed="false">' +
-                (v === 0 ? '0' : v.toFixed(2)) + '</button>'
-            ).join('');
-        }
-
-        // Press and hold repeats the step, so 0.05 m increments are not a chore.
-        //
-        // Every stepper registers its own stop here, and any pointer release, lost
-        // pointer, blurred window or hidden tab stops all of them. The first version
-        // kept the timer ids in closure variables and overwrote them on the next
-        // press without clearing them first: the orphaned interval then ran forever
-        // with nothing left holding a reference to stop it, and the numbers ran away.
-        const repeatStoppers = [];
-        function stopAllRepeats() { repeatStoppers.forEach(stop => stop()); }
-
-        function bindRepeat(button, action) {
-            let holdTimer = null, repeatTimer = null, repeated = false;
-
-            const stop = () => {
-                clearTimeout(holdTimer); holdTimer = null;
-                clearTimeout(repeatTimer); repeatTimer = null;
-            };
-            repeatStoppers.push(stop);
-
-            button.addEventListener('pointerdown', e => {
-                stop();
-                repeated = false;
-                // Capture the pointer so the release lands back on this button even
-                // if the thumb drifts off it.
-                if (e.pointerId !== undefined && button.setPointerCapture) {
-                    try { button.setPointerCapture(e.pointerId); } catch (err) { /* not captureable */ }
-                }
-                holdTimer = setTimeout(() => {
-                    const startedAt = Date.now();
-                    let period = REPEAT_START_MS;
-
-                    // Re-armed each tick rather than a fixed interval, so the repeat
-                    // can ease in and so it always has a hard stop of its own. A hold
-                    // can never outlive MAX_HOLD_MS, whatever happens to the release
-                    // event - a swallowed pointerup can no longer leave it running.
-                    const tick = () => {
-                        repeated = true;
-                        action();
-                        if (Date.now() - startedAt >= MAX_HOLD_MS) { stop(); return; }
-                        period = Math.max(REPEAT_FAST_MS, period - REPEAT_RAMP_MS);
-                        repeatTimer = setTimeout(tick, period);
-                    };
-                    repeatTimer = setTimeout(tick, period);
-                }, 450);
-            });
-
-            ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev =>
-                button.addEventListener(ev, stop));
-
-            // A long press has already stepped; the click that follows the release
-            // must not add one more.
-            button.addEventListener('click', () => {
-                if (repeated) { repeated = false; return; }
-                action();
-            });
-
-            // A long press on touch otherwise raises the selection or context menu,
-            // which swallows the release event that would have stopped the repeat.
-            button.addEventListener('contextmenu', e => e.preventDefault());
-        }
-
-        // showPicker is the only way to open a native date picker from a button;
-        // where it is missing, focusing the input is the best available fallback.
-        function openDatePicker() {
-            const input = $('tideDate');
-            try {
-                if (typeof input.showPicker === 'function') { input.showPicker(); return; }
-            } catch (e) { /* not allowed in this context */ }
-            input.focus();
-            input.click();
+        function setCheck(mins) {
+            ui.check = mins === null ? null : Math.max(0, Math.min(1430, Math.round(mins / 10) * 10));
+            renderPlan();
         }
 
         function wire() {
-            $('datePrev').addEventListener('click', () => setDate(addDays(ui.date, -1)));
-            $('dateNext').addEventListener('click', () => setDate(addDays(ui.date, 1)));
+            $('weekPrev').onclick = () => load(addDays(ui.weekStart, -7));
+            $('weekNext').onclick = () => load(addDays(ui.weekStart, 7));
+            $('tideDate').onchange = e => { const p = e.target.value.split('-').map(Number); if (p.length === 3 && p[0]) load(new Date(p[0], p[1] - 1, p[2])); };
+            $('tideDate').onclick = e => { try { e.target.showPicker(); } catch (err) { /* opens by itself */ } };
 
-            $('tideDate').addEventListener('change', e => {
-                if (!e.target.value) return;
-                const [y, m, d] = e.target.value.split('-').map(Number);
-                setDate(new Date(y, m - 1, d));
-            });
+            const cal = $('cal');
+            const selectDay = value => {
+                const p = value.split('-').map(Number);
+                ui.date = new Date(p[0], p[1] - 1, p[2]);
+                $('tideDate').value = value;
+                for (const d of cal.querySelectorAll('.day')) d.setAttribute('aria-pressed', d.dataset.date === value);
+                renderPlan();
+            };
+            let sx = null, swiped = false;
+            cal.onpointerdown = e => { sx = e.pointerType === 'touch' ? e.clientX : null; swiped = false; };
+            cal.onpointerup = e => { if (sx !== null && Math.abs(e.clientX - sx) > 60) { swiped = true; const n = addDays(ui.weekStart, e.clientX < sx ? 7 : -7); if (n >= ui.today) load(n); } sx = null; };
+            cal.onclick = e => {
+                const btn = e.target.closest('.day');
+                if (!btn || swiped) { swiped = false; return; }
+                selectDay(btn.dataset.date);
+                // On a phone the panel may sit below the fold: bring its list in.
+                const box = $('opens').getBoundingClientRect(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (!matchMedia('(min-width: 900px)').matches && box.bottom > innerHeight) scrollBy({ top: Math.min(box.bottom - innerHeight + 16, cal.getBoundingClientRect().top), behavior: calm ? 'auto' : 'smooth' });
+            };
 
-            $('preferredTime').addEventListener('change', e => {
-                if (!e.target.value) return;
-                const [h, m] = e.target.value.split(':').map(Number);
-                if (!Number.isFinite(h) || !Number.isFinite(m)) return;
-                ui.time = { h, m };
-                renderAll();
-            });
+            const curve = $('curve'), pin = $('pin');
+            // Touch: the browser keeps vertical movement for scrolling (touch-action:
+            // pan-y) and hands over sideways movement. Moves can arrive before it has
+            // decided, so nothing changes until the finger is clearly going sideways;
+            // a swipe that turns into a scroll then leaves the time alone.
+            // The drawing itself ignores touch (CSS): it is replaced as the time moves,
+            // and a touch that began on a replaced element is lost.
+            let from = null, dragging = false;
+            const at = e => { const box = curve.getBoundingClientRect(); return Math.round((e.clientX - box.left) / box.width * 144) * 10; };
+            const stop = () => { from = null; dragging = false; pin.classList.remove('held'); };
+            curve.onpointerdown = e => {
+                if (e.button || !e.isPrimary) return;
+                from = { x: e.clientX, y: e.clientY };
+                dragging = e.pointerType === 'mouse';
+                if (dragging) { curve.setPointerCapture(e.pointerId); pin.classList.add('held'); setCheck(at(e)); }
+            };
+            curve.onpointermove = e => {
+                if (!from || !e.isPrimary) return;
+                const dx = Math.abs(e.clientX - from.x), dy = Math.abs(e.clientY - from.y);
+                if (!dragging && dx > 5 && dx > dy) { dragging = true; pin.classList.add('held'); try { curve.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ } }
+                if (dragging) setCheck(at(e));
+            };
+            curve.onpointerup = e => {
+                if (from && (dragging || Math.hypot(e.clientX - from.x, e.clientY - from.y) < 10)) setCheck(at(e));
+                stop();
+            };
+            curve.onpointercancel = stop;
+            // Once it is a drag, it is not a scroll: no flick, no page movement, and the
+            // next tap is not spent stopping momentum.
+            curve.addEventListener('touchmove', e => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+            pin.onkeydown = e => { const by = { ArrowLeft: -10, ArrowDown: -10, ArrowRight: 10, ArrowUp: 10, PageDown: -60, PageUp: 60 }[e.key]; if (by) { e.preventDefault(); setCheck(ui.check + by); } };
+            for (const b of document.querySelectorAll('[data-by]')) b.onclick = () => setCheck(ui.check + Number(b.dataset.by));
+            $('probeClear').onclick = () => setCheck(null);
+            $('timeInput').onchange = e => { const p = e.target.value.split(':').map(Number); setCheck(p.length > 1 ? p[0] * 60 + p[1] : null); };
+            $('timeInput').onblur = () => { $('timeInput').value = ui.check === null ? '' : fmtTime(checkOn(ui.date)); };
+            $('timeInput').onclick = e => { try { e.target.showPicker(); } catch (err) { /* opens by itself */ } };
 
-            $('nowBtn').addEventListener('click', () => {
-                const now = new Date();
-                ui.time = { h: now.getHours(), m: now.getMinutes() };
-                if (dayDelta(ui.date, ui.today) !== 0) { setDate(ui.today); return; }
-                renderAll();
-            });
+            const sheet = $('sheet');
+            const openSheet = () => { renderSettings(); sheet.showModal(); if (ui.boat === null) $('boatInput').focus(); else $('sheetDone').focus({ focusVisible: false }); };
+            $('boatBtn').onclick = openSheet; $('askBtn').onclick = openSheet;
+            $('sheetDone').onclick = () => sheet.close();
+            sheet.onclick = e => { if (e.target === sheet) sheet.close(); };
+            sheet.onkeydown = e => { if (e.key === 'Enter' && e.target.matches('input')) { e.preventDefault(); sheet.close(); } };
+            sheet.onclose = () => { document.activeElement.blur(); renderSettings(); };
+            $('spanGroup').onclick = e => { const b = e.target.closest('button'); if (b) setSpan(b.dataset.span); };
+            for (const which of ['boat', 'margin']) {
+                const input = $(which + 'Input');
+                input.oninput = () => { const v = parseFloat(input.value); if (Number.isFinite(v) && (which === 'margin' ? v >= 0 : v > 0)) setValue(which, v); };
+                input.onfocus = () => input.select();
+                input.onblur = renderSettings;
+            }
+            for (const b of sheet.querySelectorAll('[data-step]')) b.onclick = () => {
+                const which = b.dataset.step;
+                setValue(which, which === 'boat' && ui.boat === null ? BOAT_DEFAULT : ui[which] + Number(b.dataset.delta) * 0.05);
+            };
 
-            $('spanGroup').addEventListener('click', e => {
-                const btn = e.target.closest('button[data-span]');
-                if (btn) setSpan(btn.dataset.span);
-            });
+            $('refreshBtn').onclick = () => load(ui.date, { force: true });
+            $('errorRetry').onclick = () => load(ui.date, { force: true });
+            $('errorCached').onclick = () => load(ui.date);
 
-            $('marginChips').addEventListener('click', e => {
-                const btn = e.target.closest('button[data-value]');
-                if (!btn) return;
-                ui.margin = Number(btn.dataset.value);
-                saveSetting('safetyMargin', ui.margin);
-                recalcFromLoaded();
-            });
-
-            document.querySelectorAll('button[data-step]').forEach(btn => {
-                bindRepeat(btn, () => stepValue(btn.dataset.step, Number(btn.dataset.delta)));
-            });
-
-            $('days').addEventListener('click', e => {
-                if (e.target.closest('#daysMore')) {
-                    ui.dayCount = ui.dayCount === WEEK_DAYS ? FORTNIGHT_DAYS : WEEK_DAYS;
-                    recompute(false);
-                    return;
-                }
-
-                // "Check a time" loads that date into the picker at the top.
-                const check = e.target.closest('button[data-check]');
-                if (check) {
-                    const [cy, cm, cd] = check.dataset.check.split('-').map(Number);
-                    setDate(new Date(cy, cm - 1, cd));
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                    return;
-                }
-
-                // Tapping a day expands it in place; the list stays around it.
-                const row = e.target.closest('.day[data-date]');
-                if (!row) return;
-                ui.expandedDate = ui.expandedDate === row.dataset.date ? null : row.dataset.date;
-                renderDays();
-            });
-
-            $('week').addEventListener('click', e => {
-                const row = e.target.closest('.week-row[data-date]');
-                if (!row) return;
-                ui.expandedDate = ui.expandedDate === row.dataset.date ? null : row.dataset.date;
-                renderWeek();
-                renderDayCard();
-            });
-
-            document.querySelector('.ranges').addEventListener('click', e => {
-                const btn = e.target.closest('button[data-range]');
-                if (!btn) return;
-                if (btn.dataset.range === 'pick') { openDatePicker(); return; }
-                const wanted = btn.dataset.range === 'fortnight' ? FORTNIGHT_DAYS : WEEK_DAYS;
-                if (wanted === ui.dayCount) return;
-                ui.dayCount = wanted;
-                recompute(false);
-            });
-
-            $('refreshBtn').addEventListener('click', () => recompute(true));
-            $('refreshBtnWide').addEventListener('click', () => recompute(true));
-            $('errorRetry').addEventListener('click', () => recompute(true));
-            $('errorCached').addEventListener('click', () => recompute(false));
-
-            ['pointerup', 'pointercancel'].forEach(ev =>
-                window.addEventListener(ev, stopAllRepeats));
-            window.addEventListener('blur', stopAllRepeats);
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) stopAllRepeats();
-            });
-
-            // The header figure is a clock reading; keep it honest without a reload.
-            setInterval(() => { if (!ui.busy) renderHeader(); }, 60000);
+            // Keep "right now" true while the page stays open, midnight included.
+            const tick = () => {
+                if (document.hidden) return;
+                if (+nzToday() !== +ui.today) { ui.today = nzToday(); load(ui.date < ui.today ? ui.today : ui.date); }
+                else if (ui.near.length) renderNow();
+            };
+            setInterval(tick, 30000);
+            document.addEventListener('visibilitychange', tick);
+            let width = innerWidth;
+            addEventListener('resize', () => { if (innerWidth !== width) { width = innerWidth; if (ui.days.length) { renderWeek(); renderPlan(); } } });
         }
 
         async function init() {
-            ui.today = nzToday();
-            ui.date = ui.today;
-
-            const now = new Date();
-            ui.time = { h: now.getHours(), m: now.getMinutes() };
-
-            const savedBoat = parseFloat(readSetting('boatHeight'));
-            if (Number.isFinite(savedBoat) && savedBoat > 0) ui.boat = savedBoat;
-
-            const savedMargin = parseFloat(readSetting('safetyMargin'));
-            if (Number.isFinite(savedMargin) && savedMargin >= 0) ui.margin = savedMargin;
-
-            const savedSpan = readSetting('spanId');
-            const bridge = BridgeConfig.getCurrentBridge();
-            const spanId = bridge.spans[savedSpan] ? savedSpan : bridge.defaultSpan;
-            selectedSpanId = spanId;
-            selectedSpanName = bridge.spans[spanId].name;
-            selectedSpanClearance = bridge.spans[spanId].clearance;
-
+            const boat = parseFloat(read('boatHeight')), margin = parseFloat(read('safetyMargin'));
+            if (Number.isFinite(boat) && boat > 0) ui.boat = boat;
+            if (Number.isFinite(margin) && margin >= 0) ui.margin = margin;
+            const bridge = BridgeConfig.getCurrentBridge(), saved = read('spanId');
+            selectedSpanId = bridge.spans[saved] ? saved : bridge.defaultSpan;
+            selectedSpanName = bridge.spans[selectedSpanId].name;
+            selectedSpanClearance = bridge.spans[selectedSpanId].clearance;
+            ui.today = nzToday(); ui.date = ui.today; ui.weekStart = ui.today;
             const years = TideDataService.config.availableYears;
-            $('tideDate').min = years[0] + '-01-01';
-            $('tideDate').max = years[years.length - 1] + '-12-31';
-
-            buildSpanButtons();
-            buildMarginChips();
+            $('tideDate').min = fmtDateValue(ui.today); $('tideDate').max = years[years.length - 1] + '-12-31';
             wire();
-            renderControls();
-
-            await recompute(false);
+            renderSettings();
+            await load(ui.today);
+            if (ui.boat !== null) renderWeek(); // second pass: label fit needs the drawn column height
         }
 
         init();
     </script>
-    <!-- Privacy-friendly, cookieless analytics -->
+
     <script data-goatcounter="https://tidechecker.goatcounter.com/count"
             async src="//gc.zgo.at/count.js"></script>
 </body>
